@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+    <title>My Register – ALPS</title>
+    <meta name="description" content="ALPS Intern Dashboard: view your attendance register and sign for days you were present.">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        :root {
+            --brand:       #1a73e8;
+            --brand-dark:  #1557c0;
+            --brand-light: #e8f0fe;
+            --brand-dim:   rgba(26,115,232,0.10);
+            --bg:          #f0f4ff;
+            --surface:     #ffffff;
+            --surface2:    #f8faff;
+            --border:      #dce3f5;
+            --text:        #1c2340;
+            --muted:       #6b7a99;
+            --success:     #1e8e3e;
+            --success-bg:  #e6f4ea;
+            --warn:        #f9ab00;
+            --warn-bg:     #fef7e0;
+            --danger:      #d93025;
+            --danger-bg:   #fce8e6;
+            --radius:      14px;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* ── Top nav ── */
+        .topnav {
+            background: var(--brand);
+            color: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 20px;
+            height: 60px;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            box-shadow: 0 2px 12px rgba(26,115,232,.3);
+        }
+        .nav-brand {
+            font-size: 1.05rem;
+            font-weight: 700;
+            letter-spacing: -.3px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .nav-brand .dot { width: 8px; height: 8px; border-radius: 50%; background: #fff; opacity: .7; }
+        .logout-btn {
+            background: rgba(255,255,255,.2);
+            border: 1px solid rgba(255,255,255,.3);
+            color: #fff;
+            border-radius: 8px;
+            padding: 6px 14px;
+            font-size: .82rem;
+            font-family: inherit;
+            cursor: pointer;
+            transition: background .2s;
+        }
+        .logout-btn:hover { background: rgba(255,255,255,.3); }
+
+        /* ── Container ── */
+        .container { max-width: 680px; margin: 0 auto; padding: 24px 16px 40px; }
+
+        /* ── Welcome ── */
+        .welcome-card {
+            background: var(--brand);
+            border-radius: var(--radius);
+            padding: 22px 24px;
+            color: #fff;
+            margin-bottom: 24px;
+        }
+        .welcome-card h1 { font-size: 1.25rem; font-weight: 700; margin-bottom: 4px; }
+        .welcome-card p  { opacity: .85; font-size: .88rem; }
+
+        /* ── Section header ── */
+        .section-label {
+            font-size: .72rem;
+            font-weight: 600;
+            color: var(--muted);
+            text-transform: uppercase;
+            letter-spacing: .8px;
+            margin-bottom: 10px;
+        }
+
+        /* ── Programme card ── */
+        .programme-block { margin-bottom: 28px; }
+        .prog-title {
+            font-size: .95rem;
+            font-weight: 700;
+            color: var(--text);
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .prog-title::before {
+            content: '';
+            width: 4px; height: 18px;
+            background: var(--brand);
+            border-radius: 2px;
+            display: inline-block;
+        }
+
+        /* ── Register card ── */
+        .register-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            margin-bottom: 14px;
+            overflow: hidden;
+            box-shadow: 0 2px 8px rgba(0,0,0,.04);
+            transition: box-shadow .2s;
+        }
+        .register-card:hover { box-shadow: 0 4px 16px rgba(0,0,0,.08); }
+
+        .reg-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 14px 18px;
+            border-bottom: 1px solid var(--border);
+            background: var(--surface2);
+        }
+        .reg-week { font-size: .88rem; font-weight: 600; }
+        .reg-verified-chip {
+            font-size: .7rem; font-weight: 600;
+            border-radius: 20px; padding: 3px 10px;
+        }
+        .chip-verified  { background: var(--success-bg); color: var(--success); }
+        .chip-pending   { background: var(--warn-bg);    color: #aa7700; }
+        .chip-unsigned  { background: var(--danger-bg);  color: var(--danger); }
+
+        /* ── Day row ── */
+        .day-rows { padding: 4px 0; }
+        .day-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 11px 18px;
+            border-bottom: 1px solid var(--border);
+            gap: 10px;
+        }
+        .day-row:last-child { border-bottom: none; }
+        .day-row.highlight { background: var(--brand-dim); }
+
+        .day-label { font-size: .88rem; font-weight: 500; min-width: 95px; }
+        .day-date  { font-size: .78rem; color: var(--muted); }
+
+        .status-badge {
+            font-size: .72rem; font-weight: 700;
+            border-radius: 6px; padding: 3px 9px;
+            text-transform: uppercase; letter-spacing: .4px;
+            min-width: 36px; text-align: center;
+        }
+        .s-P  { background: var(--success-bg); color: var(--success); }
+        .s-A  { background: var(--danger-bg);  color: var(--danger); }
+        .s-L  { background: var(--warn-bg);    color: #aa7700; }
+        .s-PH { background: #e3f2fd; color: #1565c0; }
+        .s-S  { background: #f3e5f5; color: #6a1b9a; }
+        .s-C  { background: #e8f5e9; color: #2e7d32; }
+        .s-T  { background: #fce4ec; color: #880e4f; }
+        .s-na { background: #f5f5f5; color: #9e9e9e; }
+
+        .sign-btn {
+            background: var(--brand);
+            color: #fff;
+            border: none;
+            border-radius: 8px;
+            padding: 7px 16px;
+            font-size: .8rem;
+            font-weight: 600;
+            font-family: inherit;
+            cursor: pointer;
+            transition: background .18s, transform .15s;
+            white-space: nowrap;
+        }
+        .sign-btn:hover { background: var(--brand-dark); transform: translateY(-1px); }
+
+        .signed-badge {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            font-size: .78rem;
+            color: var(--success);
+            font-weight: 600;
+        }
+
+        .no-action { font-size: .78rem; color: var(--muted); }
+
+        /* ── Empty / Loader ── */
+        .loader { display: flex; align-items: center; justify-content: center; min-height: 180px; gap: 10px; color: var(--muted); font-size: .9rem; }
+        .spinner { width: 20px; height: 20px; border: 3px solid var(--border); border-top-color: var(--brand); border-radius: 50%; animation: spin .75s linear infinite; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        .empty-state { text-align: center; padding: 40px 20px; color: var(--muted); }
+        .empty-state .icon { font-size: 2.5rem; margin-bottom: 12px; }
+        .empty-state p { font-size: .9rem; }
+
+        .error-box {
+            background: var(--danger-bg); border: 1px solid rgba(217,48,37,.2);
+            border-radius: var(--radius); padding: 16px; color: var(--danger);
+            font-size: .9rem; margin-bottom: 16px;
+        }
+    </style>
+</head>
+<body>
+
+<nav class="topnav">
+    <div class="nav-brand"><div class="dot"></div>ALPS &nbsp;·&nbsp; Intern Portal</div>
+    <button class="logout-btn" onclick="logout()">Logout</button>
+</nav>
+
+<div class="container">
+
+    <!-- Welcome card -->
+    <div class="welcome-card" id="welcomeCard">
+        <h1 id="welcomeName">Loading…</h1>
+        <p id="welcomeSub">Fetching your programmes and registers…</p>
+    </div>
+
+    <!-- Main content -->
+    <div id="mainContent">
+        <div class="loader"><div class="spinner"></div> Loading your dashboard…</div>
+    </div>
+
+</div>
+
+<script>
+    const token = localStorage.getItem('alps_token');
+    if (!token) window.location.href = '/login';
+
+    async function loadDashboard() {
+        try {
+            const res = await fetch('/api/intern/dashboard', {
+                headers: { 'Authorization': 'Bearer ' + token }
+            });
+            if (res.status === 401 || res.status === 403) { localStorage.clear(); window.location.href = '/login'; return; }
+            if (!res.ok) throw new Error('Server error ' + res.status);
+            const data = await res.json();
+            renderDashboard(data);
+        } catch (e) {
+            document.getElementById('mainContent').innerHTML =
+                `<div class="error-box">⚠️ Failed to load dashboard: ${escHtml(e.message)}</div>`;
+        }
+    }
+
+    function renderDashboard(data) {
+        document.getElementById('welcomeName').textContent = 'Hello, ' + data.internName + ' 👋';
+        document.getElementById('welcomeSub').textContent = 'Here are your active programmes and weekly registers.';
+
+        const mc = document.getElementById('mainContent');
+
+        if (!data.programmes || data.programmes.length === 0) {
+            mc.innerHTML = `<div class="empty-state">
+                <div class="icon">📋</div>
+                <p>You haven't been assigned to any programmes yet.<br>Check back later.</p>
+            </div>`;
+            return;
+        }
+
+        let html = '';
+        data.programmes.forEach(prog => {
+            html += `<div class="programme-block">
+                <div class="section-label">Programme</div>
+                <div class="prog-title">${escHtml(prog.name)}</div>`;
+
+            if (!prog.registers || prog.registers.length === 0) {
+                html += `<div class="empty-state" style="padding:20px 0;">
+                    <p style="color:var(--muted);font-size:.85rem;">No registers generated yet.</p>
+                </div>`;
+            } else {
+                prog.registers.forEach(reg => {
+                    html += renderRegisterCard(reg);
+                });
+            }
+
+            html += `</div>`;
+        });
+
+        mc.innerHTML = html;
+    }
+
+    function renderRegisterCard(reg) {
+        const weekLabel = reg.weekStartDate && reg.weekEndDate
+            ? `Week of ${reg.weekStartDate} → ${reg.weekEndDate}`
+            : `Month ${reg.month}, ${reg.year}`;
+
+        let chipClass, chipText;
+        if (reg.isVerified) {
+            chipClass = 'chip-verified'; chipText = '✓ Verified';
+        } else if (reg.hasUnsigned) {
+            chipClass = 'chip-unsigned'; chipText = '⚠ Needs Signature';
+        } else {
+            chipClass = 'chip-pending'; chipText = '⏳ Awaiting Verification';
+        }
+
+        let dayRowsHtml = '';
+        reg.days.forEach(d => {
+            const dayLabel = capitalize(d.day);
+            const dateStr  = d.date ? `<span class="day-date">${d.date}</span>` : '';
+            const statusHtml = d.status
+                ? `<span class="status-badge s-${d.status}">${d.status}</span>`
+                : `<span class="status-badge s-na">—</span>`;
+
+            let actionHtml;
+            if (d.needsSignature && !reg.isVerified) {
+                actionHtml = `<button class="sign-btn" onclick="goSign(${reg.id})">Sign ✍️</button>`;
+            } else if (d.hasSigned) {
+                actionHtml = `<span class="signed-badge">✅ Signed</span>`;
+            } else {
+                actionHtml = `<span class="no-action">—</span>`;
+            }
+
+            const highlightClass = d.needsSignature ? 'highlight' : '';
+            dayRowsHtml += `
+                <div class="day-row ${highlightClass}">
+                    <div>
+                        <div class="day-label">${dayLabel}</div>
+                        ${dateStr}
+                    </div>
+                    ${statusHtml}
+                    ${actionHtml}
+                </div>`;
+        });
+
+        return `
+        <div class="register-card">
+            <div class="reg-header">
+                <span class="reg-week">📅 ${escHtml(weekLabel)}</span>
+                <span class="reg-verified-chip ${chipClass}">${chipText}</span>
+            </div>
+            <div class="day-rows">${dayRowsHtml}</div>
+        </div>`;
+    }
+
+    function goSign(registerId) {
+        window.location.href = `/intern/registers/${registerId}/sign`;
+    }
+
+    function capitalize(str) {
+        return str.charAt(0).toUpperCase() + str.slice(1);
+    }
+
+    function escHtml(str) {
+        if (!str) return '';
+        return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    }
+
+    function logout() {
+        localStorage.removeItem('alps_token');
+        localStorage.removeItem('alps_role');
+        window.location.href = '/login';
+    }
+
+    loadDashboard();
+</script>
+</body>
+</html>

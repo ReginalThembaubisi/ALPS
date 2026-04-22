@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Programme Detail – ALPS Admin</title>
+    <meta name="description" content="ALPS Admin: manage programme details, learners, supervisors, and weekly registers.">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { box-sizing:border-box; margin:0; padding:0; }
+        :root {
+            --brand:#6c47ff; --brand-dark:#5435d4; --brand-dim:rgba(108,71,255,.1);
+            --bg:#0f1117; --surface:#1a1d27; --surface2:#22263a;
+            --border:rgba(255,255,255,.08); --text:#e8eaf0; --muted:#8892a4;
+            --success:#2ecc71; --success-bg:rgba(46,204,113,.12);
+            --danger:#e74c3c; --danger-bg:rgba(231,76,60,.12);
+            --warn:#f39c12; --warn-bg:rgba(243,156,18,.12);
+            --radius:14px;
+        }
+        body { font-family:'Inter',sans-serif; background:var(--bg); color:var(--text); min-height:100vh; }
+
+        /* Nav */
+        .topnav { background:var(--surface); border-bottom:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; padding:0 28px; height:60px; position:sticky; top:0; z-index:100; }
+        .nav-brand { font-size:1rem; font-weight:700; color:var(--brand); display:flex; align-items:center; gap:8px; text-decoration:none; }
+        .nav-brand .dot { width:7px; height:7px; border-radius:50%; background:var(--brand); }
+        .nav-right { display:flex; gap:10px; align-items:center; }
+        .btn-ghost { background:transparent; border:1px solid var(--border); color:var(--muted); border-radius:9px; padding:6px 14px; font-size:.8rem; font-family:inherit; cursor:pointer; transition:all .2s; }
+        .btn-ghost:hover { border-color:var(--brand); color:var(--brand); }
+        .btn-primary { background:var(--brand); color:#fff; border:none; border-radius:9px; padding:8px 18px; font-size:.82rem; font-weight:600; font-family:inherit; cursor:pointer; transition:background .2s,transform .15s; }
+        .btn-primary:hover { background:var(--brand-dark); transform:translateY(-1px); }
+        .btn-sm-danger { background:transparent; border:1px solid rgba(231,76,60,.35); color:var(--danger); border-radius:7px; padding:4px 10px; font-size:.75rem; font-family:inherit; cursor:pointer; transition:all .15s; }
+        .btn-sm-danger:hover { background:var(--danger-bg); }
+        .btn-sm-ghost { background:transparent; border:1px solid var(--border); color:var(--muted); border-radius:7px; padding:4px 10px; font-size:.75rem; font-family:inherit; cursor:pointer; }
+        .btn-sm-ghost:hover { border-color:var(--brand); color:var(--brand); }
+
+        /* Layout */
+        .container { max-width:1100px; margin:0 auto; padding:32px 24px 60px; }
+
+        /* Page header */
+        .page-top { display:flex; align-items:flex-start; justify-content:space-between; margin-bottom:28px; gap:16px; flex-wrap:wrap; }
+        .breadcrumb { font-size:.8rem; color:var(--muted); margin-bottom:6px; }
+        .breadcrumb a { color:var(--brand); text-decoration:none; }
+        .breadcrumb a:hover { text-decoration:underline; }
+        .page-title { font-size:1.6rem; font-weight:700; letter-spacing:-.4px; }
+        .page-subtitle { color:var(--muted); font-size:.88rem; margin-top:4px; }
+        .chip-row { display:flex; gap:8px; flex-wrap:wrap; margin-top:12px; }
+        .chip { display:inline-flex; align-items:center; gap:6px; background:var(--surface2); border:1px solid var(--border); border-radius:20px; padding:4px 12px; font-size:.75rem; color:var(--muted); }
+        .chip.active  { background:var(--success-bg); border-color:rgba(46,204,113,.3); color:var(--success); }
+        .chip.inactive{ background:var(--danger-bg); border-color:rgba(231,76,60,.3); color:var(--danger); }
+
+        /* Tabs */
+        .tabs { display:flex; gap:2px; border-bottom:1px solid var(--border); margin-bottom:24px; overflow-x:auto; }
+        .tab-btn { background:none; border:none; color:var(--muted); padding:10px 18px; font-size:.88rem; font-family:inherit; cursor:pointer; border-bottom:2px solid transparent; margin-bottom:-1px; transition:color .2s,border-color .2s; white-space:nowrap; }
+        .tab-btn.active { color:var(--brand); border-bottom-color:var(--brand); font-weight:600; }
+        .tab-btn:hover:not(.active) { color:var(--text); }
+        .tab-panel { display:none; }
+        .tab-panel.active { display:block; }
+
+        /* Cards */
+        .card { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); overflow:hidden; margin-bottom:20px; }
+        .card-header { padding:14px 20px; border-bottom:1px solid var(--border); font-size:.75rem; color:var(--muted); text-transform:uppercase; letter-spacing:.7px; font-weight:600; display:flex; align-items:center; justify-content:space-between; }
+
+        /* Info grid */
+        .info-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:0; }
+        .info-cell { padding:16px 20px; border-bottom:1px solid var(--border); border-right:1px solid var(--border); }
+        .info-label { font-size:.72rem; color:var(--muted); text-transform:uppercase; letter-spacing:.5px; margin-bottom:4px; }
+        .info-val { font-size:.92rem; font-weight:500; }
+
+        /* Section strip */
+        .strip-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:16px; }
+        .strip-title { font-size:.82rem; color:var(--muted); text-transform:uppercase; letter-spacing:.7px; font-weight:600; }
+
+        /* Tables */
+        .data-table { width:100%; border-collapse:collapse; font-size:.84rem; }
+        .data-table th { text-align:left; color:var(--muted); font-weight:500; padding:10px 16px; border-bottom:1px solid var(--border); white-space:nowrap; }
+        .data-table td { padding:12px 16px; border-bottom:1px solid rgba(255,255,255,.04); vertical-align:middle; }
+        .data-table tr:last-child td { border-bottom:none; }
+        .data-table tr:hover td { background:rgba(108,71,255,.04); }
+        .data-table tr.clickable:hover td { cursor:pointer; background:rgba(108,71,255,.06); }
+
+        .status-pill { display:inline-block; padding:2px 10px; border-radius:10px; font-size:.72rem; font-weight:600; }
+        .pill-verified   { background:var(--success-bg); color:var(--success); }
+        .pill-unverified { background:var(--warn-bg); color:var(--warn); }
+
+        .open-btn { background:var(--brand); color:#fff; border:none; border-radius:8px; padding:6px 14px; font-size:.78rem; font-weight:600; font-family:inherit; cursor:pointer; }
+        .open-btn:hover { background:var(--brand-dark); }
+
+        .avatar { width:30px; height:30px; border-radius:50%; background:var(--brand-dim); color:var(--brand); display:inline-flex; align-items:center; justify-content:center; font-size:.7rem; font-weight:700; margin-right:8px; vertical-align:middle; flex-shrink:0; }
+
+        /* Stipend input */
+        .stipend-input { background:var(--surface2); border:1px solid var(--border); border-radius:7px; padding:5px 10px; color:var(--text); font-size:.82rem; font-family:inherit; width:110px; outline:none; }
+        .stipend-input:focus { border-color:var(--brand); }
+
+        /* Loader / Empty */
+        .loader { display:flex; align-items:center; justify-content:center; padding:40px; gap:10px; color:var(--muted); }
+        .spinner { width:20px; height:20px; border:3px solid var(--border); border-top-color:var(--brand); border-radius:50%; animation:spin .75s linear infinite; }
+        @keyframes spin { to{transform:rotate(360deg)} }
+        .empty { text-align:center; padding:36px; color:var(--muted); font-size:.88rem; }
+        .empty-icon { font-size:2rem; margin-bottom:8px; }
+        .error-box { background:var(--danger-bg); border:1px solid rgba(231,76,60,.3); border-radius:var(--radius); padding:16px; color:var(--danger); font-size:.88rem; }
+
+        /* Modal */
+        .modal-backdrop { position:fixed; inset:0; background:rgba(0,0,0,.7); display:none; align-items:center; justify-content:center; z-index:300; padding:16px; backdrop-filter:blur(4px); }
+        .modal-backdrop.open { display:flex; }
+        .modal { background:var(--surface); border:1px solid var(--border); border-radius:18px; padding:26px 28px; width:100%; max-width:520px; animation:slideUp .22s ease; max-height:90vh; overflow-y:auto; }
+        @keyframes slideUp { from{transform:translateY(16px);opacity:0}to{transform:translateY(0);opacity:1} }
+        .modal h2 { font-size:1.05rem; font-weight:700; margin-bottom:18px; }
+        .form-row { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:14px; }
+        .form-group { display:flex; flex-direction:column; gap:5px; margin-bottom:14px; }
+        .form-group.no-mb { margin-bottom:0; }
+        .form-label { font-size:.73rem; color:var(--muted); text-transform:uppercase; letter-spacing:.5px; font-weight:500; }
+        .form-input { background:var(--surface2); border:1px solid var(--border); border-radius:9px; padding:9px 13px; color:var(--text); font-size:.88rem; font-family:inherit; outline:none; transition:border-color .2s; width:100%; }
+        .form-input:focus { border-color:var(--brand); }
+        .modal-actions { display:flex; justify-content:flex-end; gap:10px; margin-top:20px; }
+
+        /* Search results */
+        .search-results { margin-top:10px; border:1px solid var(--border); border-radius:10px; overflow:hidden; max-height:220px; overflow-y:auto; display:none; }
+        .search-results.open { display:block; }
+        .search-item { padding:11px 14px; border-bottom:1px solid rgba(255,255,255,.04); cursor:pointer; transition:background .15s; }
+        .search-item:last-child { border-bottom:none; }
+        .search-item:hover { background:var(--brand-dim); }
+        .search-item .name { font-weight:600; font-size:.88rem; }
+        .search-item .sub  { font-size:.75rem; color:var(--muted); margin-top:2px; }
+        .search-item.selected { background:var(--brand-dim); border-left:3px solid var(--brand); }
+
+        /* Toast */
+        #toast { position:fixed; bottom:24px; right:24px; background:var(--surface2); border:1px solid var(--border); border-radius:10px; padding:12px 18px; font-size:.85rem; display:none; z-index:400; max-width:340px; }
+        #toast.success { border-color:rgba(46,204,113,.5); color:var(--success); }
+        #toast.error   { border-color:rgba(231,76,60,.5);  color:var(--danger); }
+    </style>
+</head>
+<body>
+
+<nav class="topnav">
+    <a class="nav-brand" href="/admin/programmes"><div class="dot"></div>ALPS &nbsp;·&nbsp; Admin</a>
+    <div class="nav-right">
+        <button class="btn-ghost" onclick="history.back()">← Back</button>
+        <button class="btn-ghost" onclick="logout()">Logout</button>
+    </div>
+</nav>
+
+<div class="container">
+    <div class="page-top">
+        <div>
+            <div class="breadcrumb"><a href="/admin/programmes">Programmes</a> / <span id="breadName">…</span></div>
+            <h1 class="page-title" id="progTitle"><span style="color:var(--muted);font-weight:400;font-size:1rem;">Loading…</span></h1>
+            <p class="page-subtitle" id="progSubtitle"></p>
+            <div class="chip-row" id="chipRow"></div>
+        </div>
+    </div>
+
+    <!-- Tabs -->
+    <div class="tabs">
+        <button class="tab-btn active" id="tabBtn-info"        onclick="switchTab('info')">ℹ️ Info</button>
+        <button class="tab-btn"        id="tabBtn-registers"   onclick="switchTab('registers')">📋 Registers</button>
+        <button class="tab-btn"        id="tabBtn-learners"    onclick="switchTab('learners')">👥 Learners</button>
+        <button class="tab-btn"        id="tabBtn-supervisors" onclick="switchTab('supervisors')">🧑‍💼 Supervisors</button>
+    </div>
+
+    <!-- INFO -->
+    <div class="tab-panel active" id="tab-info">
+        <div class="card">
+            <div class="card-header">Programme Details</div>
+            <div class="info-grid" id="infoGrid"><div class="loader"><div class="spinner"></div> Loading…</div></div>
+        </div>
+    </div>
+
+    <!-- REGISTERS -->
+    <div class="tab-panel" id="tab-registers">
+        <div class="strip-header">
+            <span class="strip-title">Weekly Registers</span>
+            <button class="btn-primary" onclick="openCreateRegModal()">＋ Create New Week</button>
+        </div>
+        <div class="card"><div id="registersContent"><div class="loader"><div class="spinner"></div> Loading…</div></div></div>
+    </div>
+
+    <!-- LEARNERS -->
+    <div class="tab-panel" id="tab-learners">
+        <div class="strip-header">
+            <span class="strip-title">Enrolled Learners</span>
+            <button class="btn-primary" onclick="openAddLearnerModal()">➕ Add Learner</button>
+        </div>
+        <div class="card"><div id="learnersContent"><div class="loader"><div class="spinner"></div> Loading…</div></div></div>
+    </div>
+
+    <!-- SUPERVISORS -->
+    <div class="tab-panel" id="tab-supervisors">
+        <div class="strip-header">
+            <span class="strip-title">Assigned Supervisors</span>
+            <button class="btn-primary" onclick="openAddSupModal()">➕ Add Supervisor</button>
+        </div>
+        <div class="card"><div id="supervisorsContent"><div class="loader"><div class="spinner"></div> Loading…</div></div></div>
+    </div>
+</div>
+
+<!-- ══════════ CREATE REGISTER MODAL ══════════ -->
+<div class="modal-backdrop" id="createRegModal">
+    <div class="modal">
+        <h2>📅 Create New Weekly Register</h2>
+        <div class="form-row">
+            <div class="form-group no-mb">
+                <label class="form-label">Month (1–12)</label>
+                <input class="form-input" type="number" id="mMonth" min="1" max="12">
+            </div>
+            <div class="form-group no-mb">
+                <label class="form-label">Year</label>
+                <input class="form-input" type="number" id="mYear">
+            </div>
+        </div>
+        <div style="margin-top:14px;"></div>
+        <div class="form-row">
+            <div class="form-group no-mb"><label class="form-label">Monday</label><input class="form-input" type="date" id="mMonday"></div>
+            <div class="form-group no-mb"><label class="form-label">Tuesday</label><input class="form-input" type="date" id="mTuesday"></div>
+            <div class="form-group no-mb"><label class="form-label">Wednesday</label><input class="form-input" type="date" id="mWednesday"></div>
+            <div class="form-group no-mb"><label class="form-label">Thursday</label><input class="form-input" type="date" id="mThursday"></div>
+        </div>
+        <div class="form-group" style="margin-top:12px;">
+            <label class="form-label">Friday</label>
+            <input class="form-input" type="date" id="mFriday">
+        </div>
+        <div class="modal-actions">
+            <button class="btn-ghost" onclick="closeModal('createRegModal')">Cancel</button>
+            <button class="btn-primary" id="createRegBtn" onclick="createRegister()">Create Register</button>
+        </div>
+    </div>
+</div>
+
+<!-- ══════════ ADD LEARNER MODAL ══════════ -->
+<div class="modal-backdrop" id="addLearnerModal">
+    <div class="modal">
+        <h2>👥 Add Learner to Programme</h2>
+        <div class="form-group">
+            <label class="form-label">Search approved applicants or existing interns</label>
+            <input class="form-input" type="text" id="learnerSearch" placeholder="Type name or email…" oninput="searchLearners()">
+            <div class="search-results" id="learnerResults"></div>
+        </div>
+        <div id="selectedLearnerInfo" style="display:none; background:var(--brand-dim); border:1px solid rgba(108,71,255,.25); border-radius:10px; padding:12px 14px; margin-bottom:14px; font-size:.85rem;">
+            <strong id="selLearnerName"></strong><br>
+            <span id="selLearnerSub" style="color:var(--muted); font-size:.78rem;"></span>
+        </div>
+        <div class="form-row">
+            <div class="form-group no-mb">
+                <label class="form-label">Stipend Amount (R)</label>
+                <input class="form-input" type="number" step="0.01" id="learnerStipend" placeholder="e.g. 3500.00">
+            </div>
+            <div class="form-group no-mb">
+                <label class="form-label">Joined Date</label>
+                <input class="form-input" type="date" id="learnerJoined">
+            </div>
+        </div>
+        <div class="modal-actions">
+            <button class="btn-ghost" onclick="closeModal('addLearnerModal')">Cancel</button>
+            <button class="btn-primary" id="addLearnerBtn" onclick="addLearner()">Add Learner</button>
+        </div>
+    </div>
+</div>
+
+<!-- ══════════ ADD SUPERVISOR MODAL ══════════ -->
+<div class="modal-backdrop" id="addSupModal">
+    <div class="modal">
+        <h2>🧑‍💼 Assign Supervisor to Programme</h2>
+        <div class="form-group">
+            <label class="form-label">Search supervisor users</label>
+            <input class="form-input" type="text" id="supSearch" placeholder="Type name or email…" oninput="searchSupervisors()">
+            <div class="search-results" id="supResults"></div>
+        </div>
+        <div id="selectedSupInfo" style="display:none; background:var(--brand-dim); border:1px solid rgba(108,71,255,.25); border-radius:10px; padding:12px 14px; margin-bottom:14px; font-size:.85rem;">
+            <strong id="selSupName"></strong><br>
+            <span id="selSupSub" style="color:var(--muted); font-size:.78rem;"></span>
+        </div>
+        <div class="modal-actions">
+            <button class="btn-ghost" onclick="closeModal('addSupModal')">Cancel</button>
+            <button class="btn-primary" id="addSupBtn" onclick="addSupervisor()">Assign Supervisor</button>
+        </div>
+    </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+const token = localStorage.getItem('alps_token');
+if (!token) window.location.href = '/login';
+
+const pp = window.location.pathname.split('/');
+const programmeId = pp[pp.indexOf('programmes') + 1];
+
+// ── State ────────────────────────────────────────────────────────────────────
+let selectedLearner = null;   // { applicationId?, userId?, name, email }
+let selectedSupervisor = null;
+let searchDebounce = null;
+
+// ── Load programme ────────────────────────────────────────────────────────────
+async function loadProgramme() {
+    try {
+        const res = await fetch(`/api/admin/programmes/${programmeId}`, { headers: auth() });
+        if (!res.ok) throw new Error('Status ' + res.status);
+        const p = await res.json();
+        document.getElementById('breadName').textContent = p.name || '';
+        document.getElementById('progTitle').textContent = p.name || 'Programme';
+        document.getElementById('progSubtitle').textContent = [p.type, p.companyName].filter(Boolean).join(' · ');
+        const sc = p.status === 'ACTIVE' ? 'active' : 'inactive';
+        document.getElementById('chipRow').innerHTML =
+            `<span class="chip ${sc}">${p.status||'—'}</span>`+
+            (p.type ? `<span class="chip">${p.type}</span>` : '')+
+            (p.nqfLevel ? `<span class="chip">NQF ${p.nqfLevel}</span>` : '')+
+            (p.currentLearners!=null ? `<span class="chip">👥 ${p.currentLearners} learners</span>` : '');
+
+        const fields = [
+            ['Company',p.companyName],['Host Employer',p.hostEmployer],['Contract No',p.contractNo],
+            ['Training Provider',p.trainingProvider],['Qualification ID',p.qualificationId],
+            ['Qualification Title',p.qualificationTitle],['NQF Level',p.nqfLevel],
+            ['Start Date',p.startDate],['End Date',p.endDate],
+            ['Total Approved',p.totalLearnersApproved],['Terminations',p.numberOfTerminations],
+            ['Current Learners',p.currentLearners],['Status',p.status],
+        ];
+        document.getElementById('infoGrid').innerHTML = fields.map(([l,v])=>`
+            <div class="info-cell"><div class="info-label">${l}</div>
+            <div class="info-val">${v!=null?escHtml(String(v)):'<span style="color:var(--muted)">—</span>'}</div></div>`).join('');
+    } catch(e) {
+        document.getElementById('progTitle').textContent = 'Error';
+        document.getElementById('infoGrid').innerHTML = err(e.message);
+    }
+}
+
+// ── Registers ─────────────────────────────────────────────────────────────────
+async function loadRegisters() {
+    const el = document.getElementById('registersContent');
+    el.innerHTML = loading();
+    try {
+        const res = await fetch(`/api/admin/programmes/${programmeId}/registers`, { headers: auth() });
+        const regs = await res.json();
+        if (!regs.length) { el.innerHTML = empty('📋','No registers yet. Create a new week to get started.'); return; }
+        const months = ['','Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+        el.innerHTML = `<table class="data-table"><thead><tr>
+            <th>Week Period</th><th>Month/Year</th><th>Learners</th><th>Status</th><th></th></tr></thead>
+            <tbody>${regs.map(r=>`<tr class="clickable" onclick="window.location='/admin/registers/${r.id}'">
+                <td>${r.weekStartDate&&r.weekEndDate?`${r.weekStartDate} → ${r.weekEndDate}`:'—'}</td>
+                <td>${months[r.month]||r.month} ${r.year}</td><td>${r.entryCount??'—'}</td>
+                <td><span class="status-pill ${r.isVerified?'pill-verified':'pill-unverified'}">${r.isVerified?'✓ Verified':'⏳ Pending'}</span></td>
+                <td><button class="open-btn" onclick="event.stopPropagation();window.location='/admin/registers/${r.id}'">Open →</button></td>
+            </tr>`).join('')}</tbody></table>`;
+    } catch(e) { el.innerHTML = err(e.message); }
+}
+
+// ── Learners ──────────────────────────────────────────────────────────────────
+async function loadLearners() {
+    const el = document.getElementById('learnersContent');
+    el.innerHTML = loading();
+    try {
+        const res = await fetch(`/api/admin/programmes/${programmeId}/learners`, { headers: auth() });
+        const learners = await res.json();
+        if (!learners.length) { el.innerHTML = empty('👥','No learners enrolled yet. Use "Add Learner" to enrol someone.'); return; }
+        el.innerHTML = `<table class="data-table" id="learnerTable"><thead><tr>
+            <th>Name</th><th>Email</th><th>Joined</th><th>Stipend (R)</th><th>Actions</th></tr></thead>
+            <tbody>${learners.map(l=>`<tr id="lrow-${l.programmelearnerId}">
+                <td><div style="display:flex;align-items:center;gap:8px;">
+                    <span class="avatar">${initials(l.firstName,l.lastName)}</span>
+                    <span>${escHtml(l.firstName)} ${escHtml(l.lastName)}</span>
+                </div></td>
+                <td style="color:var(--muted);font-size:.82rem;">${escHtml(l.email)}</td>
+                <td style="color:var(--muted);font-size:.82rem;">${l.joinedDate||'—'}</td>
+                <td>
+                    <input class="stipend-input" type="number" step="0.01" value="${l.stipendAmount||''}"
+                        id="stipend-${l.programmelearnerId}" placeholder="—"
+                        onblur="saveStipend(${l.programmelearnerId})">
+                </td>
+                <td><button class="btn-sm-danger" onclick="removeLearner(${l.programmelearnerId})">Remove</button></td>
+            </tr>`).join('')}</tbody></table>`;
+    } catch(e) { el.innerHTML = err(e.message); }
+}
+
+async function saveStipend(plId) {
+    const val = document.getElementById('stipend-'+plId)?.value;
+    if (!val) return;
+    try {
+        const res = await fetch(`/api/admin/programmes/${programmeId}/learners/${plId}`, {
+            method:'PUT', headers:{...auth(),'Content-Type':'application/json'},
+            body: JSON.stringify({ stipendAmount: parseFloat(val) })
+        });
+        const d = await res.json();
+        showToast(res.ok ? '✅ Stipend saved.' : '⚠️ '+(d.error||d.message), res.ok?'success':'error');
+    } catch(e) { showToast('Error: '+e.message,'error'); }
+}
+
+async function removeLearner(plId) {
+    if (!confirm('Remove this learner from the programme?')) return;
+    try {
+        const res = await fetch(`/api/admin/programmes/${programmeId}/learners/${plId}`, {
+            method:'DELETE', headers: auth()
+        });
+        const d = await res.json();
+        if (res.ok) { document.getElementById('lrow-'+plId)?.remove(); showToast('✅ Learner removed.','success'); }
+        else showToast('Error: '+(d.error||d.message),'error');
+    } catch(e) { showToast('Error: '+e.message,'error'); }
+}
+
+// Add Learner Modal
+function openAddLearnerModal() {
+    selectedLearner = null;
+    document.getElementById('learnerSearch').value = '';
+    document.getElementById('learnerResults').className = 'search-results';
+    document.getElementById('selectedLearnerInfo').style.display = 'none';
+    document.getElementById('learnerStipend').value = '';
+    document.getElementById('learnerJoined').value = new Date().toISOString().split('T')[0];
+    openModal('addLearnerModal');
+}
+
+function searchLearners() {
+    clearTimeout(searchDebounce);
+    const q = document.getElementById('learnerSearch').value.trim();
+    if (q.length < 2) { document.getElementById('learnerResults').className = 'search-results'; return; }
+    searchDebounce = setTimeout(async () => {
+        try {
+            const res = await fetch(`/api/admin/programmes/search/applications?q=${encodeURIComponent(q)}`, { headers: auth() });
+            const items = await res.json();
+            const el = document.getElementById('learnerResults');
+            if (!items.length) { el.innerHTML = '<div class="search-item"><div class="sub">No approved applicants found.</div></div>'; el.className = 'search-results open'; return; }
+            el.innerHTML = items.map(a=>`
+                <div class="search-item" onclick="selectLearner(${JSON.stringify(a).replace(/"/g,'&quot;')})">
+                    <div class="name">${escHtml(a.firstName)} ${escHtml(a.lastName)}</div>
+                    <div class="sub">${escHtml(a.email)} · ID: ${escHtml(a.idNumber)} ${a.hasAccount?'· <span style="color:var(--success)">Has account</span>':'· <span style="color:var(--warn)">Will create account</span>'}</div>
+                </div>`).join('');
+            el.className = 'search-results open';
+        } catch(e) { console.error(e); }
+    }, 320);
+}
+
+function selectLearner(item) {
+    selectedLearner = item;
+    document.getElementById('selectedLearnerInfo').style.display = 'block';
+    document.getElementById('selLearnerName').textContent = `${item.firstName} ${item.lastName}`;
+    document.getElementById('selLearnerSub').textContent = `${item.email} · App ID: ${item.applicationId}`;
+    document.getElementById('learnerResults').className = 'search-results';
+    document.getElementById('learnerSearch').value = `${item.firstName} ${item.lastName}`;
+}
+
+async function addLearner() {
+    if (!selectedLearner) { showToast('Please select a learner from the search results.', 'error'); return; }
+    const btn = document.getElementById('addLearnerBtn');
+    btn.disabled = true; btn.textContent = 'Adding…';
+    const body = {
+        applicationId: selectedLearner.applicationId,
+        stipendAmount: parseFloat(document.getElementById('learnerStipend').value)||null,
+        joinedDate: document.getElementById('learnerJoined').value || null,
+    };
+    try {
+        const res = await fetch(`/api/admin/programmes/${programmeId}/learners`, {
+            method:'POST', headers:{...auth(),'Content-Type':'application/json'}, body: JSON.stringify(body)
+        });
+        const d = await res.json();
+        if (res.ok) { closeModal('addLearnerModal'); showToast('✅ '+d.message,'success'); loadLearners(); }
+        else showToast('Error: '+(d.error||d.message),'error');
+    } catch(e) { showToast('Error: '+e.message,'error'); }
+    btn.disabled = false; btn.textContent = 'Add Learner';
+}
+
+// ── Supervisors ───────────────────────────────────────────────────────────────
+async function loadSupervisors() {
+    const el = document.getElementById('supervisorsContent');
+    el.innerHTML = loading();
+    try {
+        const res = await fetch(`/api/admin/programmes/${programmeId}/supervisors`, { headers: auth() });
+        const sups = await res.json();
+        if (!sups.length) { el.innerHTML = empty('🧑‍💼','No supervisors assigned yet. Use "Add Supervisor" to assign one.'); return; }
+        el.innerHTML = `<table class="data-table"><thead><tr>
+            <th>Name</th><th>Email</th><th>Actions</th></tr></thead>
+            <tbody>${sups.map(s=>`<tr id="srow-${s.programmeSupervisorId}">
+                <td><div style="display:flex;align-items:center;gap:8px;">
+                    <span class="avatar">${initials(s.firstName,s.lastName)}</span>
+                    <span>${escHtml(s.firstName)} ${escHtml(s.lastName)}</span>
+                </div></td>
+                <td style="color:var(--muted);font-size:.82rem;">${escHtml(s.email)}</td>
+                <td><button class="btn-sm-danger" onclick="removeSupervisor(${s.programmeSupervisorId})">Remove</button></td>
+            </tr>`).join('')}</tbody></table>`;
+    } catch(e) { el.innerHTML = err(e.message); }
+}
+
+async function removeSupervisor(psId) {
+    if (!confirm('Remove this supervisor from the programme?')) return;
+    const res = await fetch(`/api/admin/programmes/${programmeId}/supervisors/${psId}`, { method:'DELETE', headers: auth() });
+    const d = await res.json();
+    if (res.ok) { document.getElementById('srow-'+psId)?.remove(); showToast('✅ Supervisor removed.','success'); }
+    else showToast('Error: '+(d.error||d.message),'error');
+}
+
+function openAddSupModal() {
+    selectedSupervisor = null;
+    document.getElementById('supSearch').value = '';
+    document.getElementById('supResults').className = 'search-results';
+    document.getElementById('selectedSupInfo').style.display = 'none';
+    openModal('addSupModal');
+}
+
+function searchSupervisors() {
+    clearTimeout(searchDebounce);
+    const q = document.getElementById('supSearch').value.trim();
+    if (q.length < 2) { document.getElementById('supResults').className = 'search-results'; return; }
+    searchDebounce = setTimeout(async () => {
+        try {
+            const res = await fetch(`/api/admin/programmes/search/supervisors?q=${encodeURIComponent(q)}`, { headers: auth() });
+            const items = await res.json();
+            const el = document.getElementById('supResults');
+            if (!items.length) { el.innerHTML = '<div class="search-item"><div class="sub">No supervisor users found.</div></div>'; el.className = 'search-results open'; return; }
+            el.innerHTML = items.map(u=>`
+                <div class="search-item" onclick="selectSupervisor(${JSON.stringify(u).replace(/"/g,'&quot;')})">
+                    <div class="name">${escHtml(u.firstName)} ${escHtml(u.lastName)}</div>
+                    <div class="sub">${escHtml(u.email)}</div>
+                </div>`).join('');
+            el.className = 'search-results open';
+        } catch(e) {}
+    }, 320);
+}
+
+function selectSupervisor(item) {
+    selectedSupervisor = item;
+    document.getElementById('selectedSupInfo').style.display = 'block';
+    document.getElementById('selSupName').textContent = `${item.firstName} ${item.lastName}`;
+    document.getElementById('selSupSub').textContent = item.email;
+    document.getElementById('supResults').className = 'search-results';
+    document.getElementById('supSearch').value = `${item.firstName} ${item.lastName}`;
+}
+
+async function addSupervisor() {
+    if (!selectedSupervisor) { showToast('Please select a supervisor.','error'); return; }
+    const btn = document.getElementById('addSupBtn');
+    btn.disabled = true; btn.textContent = 'Assigning…';
+    try {
+        const res = await fetch(`/api/admin/programmes/${programmeId}/supervisors`, {
+            method:'POST', headers:{...auth(),'Content-Type':'application/json'},
+            body: JSON.stringify({ userId: selectedSupervisor.userId })
+        });
+        const d = await res.json();
+        if (res.ok) { closeModal('addSupModal'); showToast('✅ '+d.message,'success'); loadSupervisors(); }
+        else showToast('Error: '+(d.error||d.message),'error');
+    } catch(e) { showToast('Error: '+e.message,'error'); }
+    btn.disabled = false; btn.textContent = 'Assign Supervisor';
+}
+
+// ── Create Register Modal ─────────────────────────────────────────────────────
+function openCreateRegModal() {
+    const now = new Date();
+    document.getElementById('mMonth').value = now.getMonth() + 1;
+    document.getElementById('mYear').value  = now.getFullYear();
+    const mon = getMonday(new Date());
+    ['mMonday','mTuesday','mWednesday','mThursday','mFriday'].forEach((id,i)=>{
+        const d = new Date(mon); d.setDate(mon.getDate()+i);
+        document.getElementById(id).value = d.toISOString().split('T')[0];
+    });
+    openModal('createRegModal');
+}
+
+document.getElementById('mMonday').addEventListener('change', function() {
+    const mon = new Date(this.value); if(isNaN(mon)) return;
+    ['mTuesday','mWednesday','mThursday','mFriday'].forEach((id,i)=>{
+        const d = new Date(mon); d.setDate(mon.getDate()+i+1);
+        document.getElementById(id).value = d.toISOString().split('T')[0];
+    });
+    document.getElementById('mMonth').value = mon.getMonth()+1;
+    document.getElementById('mYear').value  = mon.getFullYear();
+});
+
+async function createRegister() {
+    const btn = document.getElementById('createRegBtn');
+    btn.disabled = true; btn.textContent = 'Creating…';
+    const body = {
+        month: parseInt(document.getElementById('mMonth').value),
+        year:  parseInt(document.getElementById('mYear').value),
+        monday:document.getElementById('mMonday').value,
+        tuesday:document.getElementById('mTuesday').value,
+        wednesday:document.getElementById('mWednesday').value,
+        thursday:document.getElementById('mThursday').value,
+        friday:document.getElementById('mFriday').value,
+    };
+    try {
+        const res = await fetch(`/api/admin/programmes/${programmeId}/registers`, {
+            method:'POST', headers:{...auth(),'Content-Type':'application/json'}, body:JSON.stringify(body)
+        });
+        const d = await res.json();
+        if (res.ok) {
+            closeModal('createRegModal'); showToast('✅ '+d.message,'success'); loadRegisters();
+            if (d.id) setTimeout(()=> window.location='/admin/registers/'+d.id, 800);
+        } else showToast('Error: '+(d.error||d.message),'error');
+    } catch(e) { showToast('Error: '+e.message,'error'); }
+    btn.disabled = false; btn.textContent = 'Create Register';
+}
+
+// ── Tabs ──────────────────────────────────────────────────────────────────────
+const TAB_NAMES = ['info','registers','learners','supervisors'];
+function switchTab(name) {
+    TAB_NAMES.forEach(t => {
+        document.getElementById('tabBtn-'+t)?.classList.toggle('active', t===name);
+        document.getElementById('tab-'+t)?.classList.toggle('active', t===name);
+    });
+    if (name==='registers')   loadRegisters();
+    if (name==='learners')    loadLearners();
+    if (name==='supervisors') loadSupervisors();
+}
+
+// ── Utilities ─────────────────────────────────────────────────────────────────
+function auth()   { return { 'Authorization': 'Bearer '+token }; }
+function loading(){ return '<div class="loader"><div class="spinner"></div> Loading…</div>'; }
+function empty(icon,msg){ return `<div class="empty"><div class="empty-icon">${icon}</div><p>${msg}</p></div>`; }
+function err(msg){ return `<div class="error-box" style="margin:16px">⚠️ ${escHtml(msg)}</div>`; }
+function openModal(id)  { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+function initials(f,l)  { return ((f||'').charAt(0)+(l||'').charAt(0)).toUpperCase(); }
+function escHtml(s){ if(!s) return ''; return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function showToast(msg,type){
+    const t = document.getElementById('toast');
+    t.textContent=msg; t.className=type; t.style.display='block';
+    setTimeout(()=>{ t.style.display='none'; },3500);
+}
+function getMonday(d){ const day=d.getDay(); const diff=d.getDate()-day+(day===0?-6:1); return new Date(d.setDate(diff)); }
+function logout(){ localStorage.clear(); window.location.href='/login'; }
+
+// Close modal on backdrop click
+document.querySelectorAll('.modal-backdrop').forEach(bd => {
+    bd.addEventListener('click', e => { if (e.target === bd) bd.classList.remove('open'); });
+});
+
+loadProgramme();
+</script>
+</body>
+</html>

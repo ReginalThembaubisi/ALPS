@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard – ALPS</title>
+    <meta name="description" content="ALPS Admin Dashboard: overview of applications, programmes, and learner activity.">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        :root {
+            --brand:       #1a73e8;
+            --brand-dark:  #1557c0;
+            --brand-dim:   rgba(26,115,232,.08);
+            --brand-dim2:  rgba(26,115,232,.15);
+            --bg:          #f0f4ff;
+            --surface:     #ffffff;
+            --surface2:    #f4f7ff;
+            --border:      #dce3f5;
+            --text:        #1c2340;
+            --muted:       #6b7a99;
+            --sidebar-w:   230px;
+            --topbar-h:    60px;
+            --success:     #1e8e3e;
+            --success-bg:  #e6f4ea;
+            --danger:      #d93025;
+            --danger-bg:   #fce8e6;
+            --warn:        #b06000;
+            --warn-bg:     #fef3cd;
+            --purple:      #7b2ff7;
+            --purple-bg:   rgba(123,47,247,.08);
+            --radius:      14px;
+        }
+        body { font-family:'Inter',sans-serif; background:var(--bg); color:var(--text); min-height:100vh; display:flex; -webkit-font-smoothing:antialiased; }
+
+        /* ── Sidebar ── */
+        .sidebar {
+            width: var(--sidebar-w); flex-shrink:0;
+            background: var(--brand); min-height:100vh;
+            display:flex; flex-direction:column;
+            position: sticky; top:0; height:100vh;
+            box-shadow: 3px 0 20px rgba(26,115,232,.25);
+            transition: transform .25s;
+        }
+        .sidebar-logo {
+            padding: 22px 20px 18px;
+            border-bottom: 1px solid rgba(255,255,255,.15);
+        }
+        .sidebar-logo .logo-name { font-size:1.2rem; font-weight:800; color:#fff; letter-spacing:-.3px; }
+        .sidebar-logo .logo-sub  { font-size:.72rem; color:rgba(255,255,255,.65); margin-top:2px; }
+
+        .nav-section { padding:14px 12px 6px; font-size:.65rem; font-weight:700; text-transform:uppercase; letter-spacing:1px; color:rgba(255,255,255,.45); }
+        .nav-item {
+            display:flex; align-items:center; gap:10px;
+            padding:10px 16px; margin:2px 8px; border-radius:10px;
+            text-decoration:none; color:rgba(255,255,255,.8);
+            font-size:.87rem; font-weight:500;
+            transition:background .18s, color .18s;
+            cursor:pointer;
+        }
+        .nav-item:hover   { background:rgba(255,255,255,.15); color:#fff; }
+        .nav-item.active  { background:rgba(255,255,255,.22); color:#fff; font-weight:600; }
+        .nav-item .icon   { font-size:1rem; width:20px; text-align:center; flex-shrink:0; }
+        .nav-badge { margin-left:auto; background:rgba(255,255,255,.25); color:#fff; border-radius:10px; padding:1px 8px; font-size:.7rem; font-weight:600; }
+        .nav-badge.warn { background:#f39c12; }
+        .sidebar-bottom { margin-top:auto; padding:16px 12px; border-top:1px solid rgba(255,255,255,.12); }
+
+        /* ── Main area ── */
+        .main { flex:1; min-width:0; display:flex; flex-direction:column; }
+
+        /* ── Topbar ── */
+        .topbar {
+            height:var(--topbar-h); background:var(--surface);
+            border-bottom:1px solid var(--border);
+            display:flex; align-items:center; justify-content:space-between;
+            padding:0 28px; position:sticky; top:0; z-index:50;
+            box-shadow: 0 1px 10px rgba(0,0,0,.05);
+        }
+        .topbar-left { display:flex; align-items:center; gap:14px; }
+        .hamburger { display:none; background:none; border:none; cursor:pointer; padding:4px; }
+        .hamburger span { display:block; width:22px; height:2px; background:var(--muted); margin:5px 0; border-radius:2px; }
+        .topbar-title { font-size:1rem; font-weight:700; letter-spacing:-.2px; }
+        .topbar-right { display:flex; gap:10px; align-items:center; }
+        .admin-chip { display:flex; align-items:center; gap:8px; background:var(--brand-dim); border:1px solid var(--border); border-radius:20px; padding:5px 14px 5px 6px; }
+        .admin-avatar { width:28px; height:28px; border-radius:50%; background:var(--brand); color:#fff; display:flex; align-items:center; justify-content:center; font-size:.75rem; font-weight:700; }
+        .admin-name { font-size:.82rem; font-weight:600; }
+        .btn-logout { background:none; border:1px solid var(--border); color:var(--muted); border-radius:8px; padding:6px 14px; font-size:.8rem; font-family:inherit; cursor:pointer; transition:all .18s; }
+        .btn-logout:hover { border-color:var(--danger); color:var(--danger); }
+
+        /* ── Content ── */
+        .content { padding:28px; flex:1; }
+
+        /* ── Welcome ── */
+        .page-welcome { margin-bottom:24px; }
+        .page-welcome h1 { font-size:1.5rem; font-weight:800; letter-spacing:-.4px; }
+        .page-welcome p  { color:var(--muted); font-size:.88rem; margin-top:4px; }
+
+        /* ── Stat cards ── */
+        .stat-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(170px,1fr)); gap:14px; margin-bottom:28px; }
+        .stat-card {
+            background:var(--surface); border:1px solid var(--border);
+            border-radius:var(--radius); padding:18px 20px;
+            box-shadow:0 2px 8px rgba(0,0,0,.04);
+            transition:transform .2s, box-shadow .2s;
+            position:relative; overflow:hidden;
+        }
+        .stat-card::before { content:''; position:absolute; top:0; left:0; width:4px; height:100%; border-radius:4px 0 0 4px; }
+        .stat-card.blue::before   { background:var(--brand); }
+        .stat-card.green::before  { background:var(--success); }
+        .stat-card.warn::before   { background:#f39c12; }
+        .stat-card.danger::before { background:var(--danger); }
+        .stat-card.purple::before { background:var(--purple); }
+        .stat-card:hover { transform:translateY(-2px); box-shadow:0 6px 20px rgba(0,0,0,.09); }
+        .stat-icon { font-size:1.5rem; margin-bottom:10px; }
+        .stat-val  { font-size:2rem; font-weight:800; letter-spacing:-.5px; line-height:1; }
+        .stat-label { font-size:.75rem; color:var(--muted); margin-top:5px; font-weight:500; }
+        .stat-sub   { font-size:.7rem; color:var(--muted); margin-top:2px; }
+
+        /* ── Quick actions ── */
+        .quick-actions { display:flex; gap:10px; flex-wrap:wrap; margin-bottom:28px; }
+        .qa-btn {
+            display:inline-flex; align-items:center; gap:8px;
+            background:var(--surface); border:1px solid var(--border);
+            border-radius:10px; padding:10px 18px; font-size:.85rem;
+            font-weight:600; font-family:inherit; cursor:pointer;
+            color:var(--text); transition:all .18s;
+            box-shadow:0 2px 6px rgba(0,0,0,.04);
+        }
+        .qa-btn:hover { border-color:var(--brand); color:var(--brand); transform:translateY(-1px); box-shadow:0 4px 12px rgba(26,115,232,.12); }
+        .qa-btn.primary { background:var(--brand); color:#fff; border-color:var(--brand); }
+        .qa-btn.primary:hover { background:var(--brand-dark); color:#fff; border-color:var(--brand-dark); }
+
+        /* ── Section layout ── */
+        .section-grid { display:grid; grid-template-columns:1fr 1fr; gap:20px; }
+        @media(max-width:1100px) { .section-grid { grid-template-columns:1fr; } }
+
+        /* ── Card ── */
+        .card { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); overflow:hidden; box-shadow:0 2px 8px rgba(0,0,0,.04); }
+        .card-header { padding:14px 20px; border-bottom:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; }
+        .card-title  { font-size:.82rem; font-weight:700; text-transform:uppercase; letter-spacing:.6px; color:var(--muted); }
+        .card-link   { font-size:.78rem; color:var(--brand); text-decoration:none; font-weight:600; }
+        .card-link:hover { text-decoration:underline; }
+
+        /* ── Tables ── */
+        .data-table { width:100%; border-collapse:collapse; font-size:.83rem; }
+        .data-table th { text-align:left; padding:10px 16px; color:var(--muted); font-weight:600; font-size:.72rem; text-transform:uppercase; letter-spacing:.5px; border-bottom:1px solid var(--border); white-space:nowrap; background:var(--surface2); }
+        .data-table td { padding:12px 16px; border-bottom:1px solid var(--border); vertical-align:middle; }
+        .data-table tr:last-child td { border-bottom:none; }
+        .data-table tbody tr { transition:background .12s; }
+        .data-table tbody tr:hover td { background:var(--brand-dim); cursor:pointer; }
+
+        /* Status pills */
+        .pill { display:inline-block; padding:2px 10px; border-radius:20px; font-size:.7rem; font-weight:700; text-transform:uppercase; letter-spacing:.3px; white-space:nowrap; }
+        .pill-pending  { background:var(--warn-bg);    color:var(--warn); }
+        .pill-approved { background:var(--success-bg); color:var(--success); }
+        .pill-rejected { background:var(--danger-bg);  color:var(--danger); }
+        .pill-intern   { background:var(--brand-dim2); color:var(--brand); }
+        .pill-learn    { background:var(--purple-bg);  color:var(--purple); }
+
+        /* Notification dot */
+        .pending-dot { display:inline-flex; align-items:center; gap:5px; }
+        .dot-warn { width:8px; height:8px; border-radius:50%; background:#f39c12; flex-shrink:0; }
+
+        /* Loader / empty */
+        .loader { display:flex; align-items:center; justify-content:center; padding:48px; gap:12px; color:var(--muted); }
+        .spinner { width:22px; height:22px; border:3px solid var(--border); border-top-color:var(--brand); border-radius:50%; animation:spin .75s linear infinite; }
+        @keyframes spin { to{transform:rotate(360deg)} }
+        .empty { text-align:center; padding:36px; color:var(--muted); font-size:.88rem; }
+        .error-box { background:var(--danger-bg); border:1px solid rgba(217,48,37,.2); border-radius:var(--radius); padding:14px 18px; color:var(--danger); font-size:.85rem; margin:12px; }
+
+        /* Avatar initials */
+        .av { width:30px; height:30px; border-radius:50%; background:var(--brand-dim); color:var(--brand); display:inline-flex; align-items:center; justify-content:center; font-size:.68rem; font-weight:700; flex-shrink:0; }
+
+        /* ── Overlay for mobile sidebar ── */
+        .overlay { display:none; position:fixed; inset:0; background:rgba(0,0,0,.4); z-index:99; }
+
+        /* ── Toast ── */
+        #toast { position:fixed; bottom:20px; right:20px; background:var(--text); color:#fff; border-radius:10px; padding:11px 16px; font-size:.84rem; display:none; z-index:400; box-shadow:0 4px 20px rgba(0,0,0,.2); }
+
+        /* ── Responsive ── */
+        @media(max-width:768px) {
+            .sidebar { position:fixed; left:0; top:0; bottom:0; z-index:100; transform:translateX(-100%); }
+            .sidebar.open { transform:translateX(0); }
+            .overlay.open { display:block; }
+            .hamburger { display:block; }
+            .stat-grid { grid-template-columns:repeat(2,1fr); }
+            .content { padding:16px; }
+            .topbar { padding:0 16px; }
+        }
+        @media(max-width:480px) {
+            .stat-grid { grid-template-columns:repeat(2,1fr); gap:10px; }
+            .stat-val  { font-size:1.6rem; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- Overlay (mobile) -->
+<div class="overlay" id="overlay" onclick="closeSidebar()"></div>
+
+<!-- ══ Sidebar ══ -->
+<aside class="sidebar" id="sidebar">
+    <div class="sidebar-logo">
+        <div class="logo-name">🏢 ALPS</div>
+        <div class="logo-sub">Adom Learner Placement System</div>
+    </div>
+
+    <div style="flex:1; overflow-y:auto; padding:8px 0;">
+        <div class="nav-section">Main</div>
+        <a class="nav-item active" href="/admin/dashboard">
+            <span class="icon">📊</span> Dashboard
+        </a>
+        <a class="nav-item" href="/admin/applications">
+            <span class="icon">📄</span> Applications
+            <span class="nav-badge warn" id="navPendingBadge" style="display:none;"></span>
+        </a>
+        <a class="nav-item" href="/admin/programmes">
+            <span class="icon">📋</span> Programmes
+        </a>
+
+        <div class="nav-section">Verification</div>
+        <a class="nav-item" href="/admin/programmes" id="navRegLink" title="Access registers through Programmes">
+            <span class="icon">✅</span> Registers
+            <span class="nav-badge warn" id="navVerifyBadge" style="display:none;"></span>
+        </a>
+    </div>
+
+    <div class="sidebar-bottom">
+        <div class="nav-item" onclick="logout()" style="cursor:pointer;">
+            <span class="icon">🚪</span> Logout
+        </div>
+    </div>
+</aside>
+
+<!-- ══ Main ══ -->
+<div class="main">
+
+    <!-- Topbar -->
+    <header class="topbar">
+        <div class="topbar-left">
+            <button class="hamburger" onclick="toggleSidebar()" aria-label="Toggle menu">
+                <span></span><span></span><span></span>
+            </button>
+            <span class="topbar-title">Admin Dashboard</span>
+        </div>
+        <div class="topbar-right">
+            <div class="admin-chip">
+                <div class="admin-avatar" id="adminAvatar">A</div>
+                <span class="admin-name" id="adminName">Administrator</span>
+            </div>
+            <button class="btn-logout" onclick="logout()">Logout</button>
+        </div>
+    </header>
+
+    <!-- Content -->
+    <div class="content">
+
+        <!-- Welcome -->
+        <div class="page-welcome">
+            <h1>Good <span id="greeting">day</span>, Administrator 👋</h1>
+            <p id="todayDate">Loading…</p>
+        </div>
+
+        <!-- Quick actions -->
+        <div class="quick-actions">
+            <button class="qa-btn primary" onclick="window.location='/admin/programmes'">
+                ＋ New Programme
+            </button>
+            <button class="qa-btn" onclick="window.location='/admin/applications'">
+                📄 View Applications
+            </button>
+            <button class="qa-btn" onclick="window.location='/admin/programmes'">
+                📋 Manage Registers
+            </button>
+        </div>
+
+        <!-- Stat cards -->
+        <div class="stat-grid" id="statGrid">
+            <div class="stat-card blue">
+                <div class="stat-icon">📄</div>
+                <div class="stat-val" id="sTotalApps">—</div>
+                <div class="stat-label">Total Applications</div>
+            </div>
+            <div class="stat-card warn">
+                <div class="stat-icon">⏳</div>
+                <div class="stat-val" id="sPendingApps">—</div>
+                <div class="stat-label">Pending Review</div>
+            </div>
+            <div class="stat-card green">
+                <div class="stat-icon">✅</div>
+                <div class="stat-val" id="sApprovedApps">—</div>
+                <div class="stat-label">Approved</div>
+            </div>
+            <div class="stat-card blue">
+                <div class="stat-icon">📋</div>
+                <div class="stat-val" id="sActiveProgs">—</div>
+                <div class="stat-label">Active Programmes</div>
+            </div>
+            <div class="stat-card green">
+                <div class="stat-icon">👥</div>
+                <div class="stat-val" id="sLearners">—</div>
+                <div class="stat-label">Active Learners</div>
+            </div>
+            <div class="stat-card blue">
+                <div class="stat-icon">🏢</div>
+                <div class="stat-val" id="sInternships">—</div>
+                <div class="stat-label">Internships</div>
+            </div>
+            <div class="stat-card purple">
+                <div class="stat-icon">🎓</div>
+                <div class="stat-val" id="sLearnerships">—</div>
+                <div class="stat-label">Learnerships</div>
+            </div>
+            <div class="stat-card danger">
+                <div class="stat-icon">🔔</div>
+                <div class="stat-val" id="sPendingVerify">—</div>
+                <div class="stat-label">Pending Verifications</div>
+            </div>
+        </div>
+
+        <!-- Two-column section -->
+        <div class="section-grid">
+
+            <!-- Recent Applications -->
+            <div class="card">
+                <div class="card-header">
+                    <span class="card-title">📄 Recent Applications</span>
+                    <a class="card-link" href="/admin/applications">View all →</a>
+                </div>
+                <div id="recentAppsTable">
+                    <div class="loader"><div class="spinner"></div> Loading…</div>
+                </div>
+            </div>
+
+            <!-- Active Programmes -->
+            <div class="card">
+                <div class="card-header">
+                    <span class="card-title">📋 Active Programmes</span>
+                    <a class="card-link" href="/admin/programmes">View all →</a>
+                </div>
+                <div id="activeProgsTable">
+                    <div class="loader"><div class="spinner"></div> Loading…</div>
+                </div>
+            </div>
+
+        </div>
+
+    </div><!-- /content -->
+</div><!-- /main -->
+
+<div id="toast"></div>
+
+<script>
+const token = localStorage.getItem('alps_token');
+if (!token) window.location.href = '/login';
+
+// ── Greeting & date ───────────────────────────────────────────────────────────
+(function initGreeting() {
+    const h = new Date().getHours();
+    document.getElementById('greeting').textContent =
+        h < 12 ? 'morning' : h < 17 ? 'afternoon' : 'evening';
+    document.getElementById('todayDate').textContent =
+        new Date().toLocaleDateString('en-ZA', { weekday:'long', year:'numeric', month:'long', day:'numeric' });
+})();
+
+// ── Load dashboard stats ──────────────────────────────────────────────────────
+async function loadDashboard() {
+    try {
+        const res = await fetch('/api/admin/dashboard/stats', {
+            headers: { 'Authorization': 'Bearer ' + token }
+        });
+        if (res.status === 401 || res.status === 403) {
+            localStorage.clear(); window.location.href = '/login'; return;
+        }
+        if (!res.ok) throw new Error('Server error ' + res.status);
+        const d = await res.json();
+        renderStats(d);
+        renderRecentApps(d.recentApplications || []);
+        renderActiveProgs(d.activeProgrammesList || []);
+        updateNavBadges(d);
+    } catch(e) {
+        showToast('Failed to load dashboard: ' + e.message);
+        document.getElementById('recentAppsTable').innerHTML = err(e.message);
+        document.getElementById('activeProgsTable').innerHTML = err(e.message);
+    }
+}
+
+// ── Stats ─────────────────────────────────────────────────────────────────────
+function renderStats(d) {
+    setText('sTotalApps',      d.totalApplications);
+    setText('sPendingApps',    d.pendingApplications);
+    setText('sApprovedApps',   d.approvedApplications);
+    setText('sActiveProgs',    d.activeProgrammes);
+    setText('sLearners',       d.totalActiveLearners);
+    setText('sInternships',    d.totalInternships);
+    setText('sLearnerships',   d.totalLearnerships);
+    setText('sPendingVerify',  d.pendingVerifications);
+}
+
+// ── Nav badges ────────────────────────────────────────────────────────────────
+function updateNavBadges(d) {
+    const pb = document.getElementById('navPendingBadge');
+    if (d.pendingApplications > 0) { pb.textContent = d.pendingApplications; pb.style.display = 'inline'; }
+
+    const vb = document.getElementById('navVerifyBadge');
+    if (d.pendingVerifications > 0) { vb.textContent = d.pendingVerifications; vb.style.display = 'inline'; }
+}
+
+// ── Recent Applications ───────────────────────────────────────────────────────
+function renderRecentApps(apps) {
+    const el = document.getElementById('recentAppsTable');
+    if (!apps.length) { el.innerHTML = '<div class="empty">No applications yet.</div>'; return; }
+    el.innerHTML = `<div style="overflow-x:auto;">
+    <table class="data-table">
+        <thead><tr>
+            <th>Applicant</th><th>Type</th><th>Date</th><th>Status</th>
+        </tr></thead>
+        <tbody>${apps.map(a => `
+        <tr onclick="window.location='/admin/applications'">
+            <td>
+                <div style="display:flex;align-items:center;gap:9px;">
+                    <span class="av">${initials(a.firstName, a.lastName)}</span>
+                    <div>
+                        <div style="font-weight:600;font-size:.84rem;">${escHtml(a.firstName)} ${escHtml(a.lastName)}</div>
+                        <div style="font-size:.74rem;color:var(--muted);">${escHtml(a.email)}</div>
+                    </div>
+                </div>
+            </td>
+            <td>${typePill(a.programmeType)}</td>
+            <td style="color:var(--muted);font-size:.8rem;white-space:nowrap;">${a.createdAt||'—'}</td>
+            <td>${statusPill(a.status)}</td>
+        </tr>`).join('')}</tbody>
+    </table></div>`;
+}
+
+// ── Active Programmes ─────────────────────────────────────────────────────────
+function renderActiveProgs(progs) {
+    const el = document.getElementById('activeProgsTable');
+    if (!progs.length) { el.innerHTML = '<div class="empty">No active programmes.</div>'; return; }
+    el.innerHTML = `<div style="overflow-x:auto;">
+    <table class="data-table">
+        <thead><tr>
+            <th>Programme</th><th>Type</th><th>Learners</th><th>End Date</th><th>Registers</th>
+        </tr></thead>
+        <tbody>${progs.map(p => `
+        <tr onclick="window.location='/admin/programmes/${p.id}'">
+            <td>
+                <div style="font-weight:600;font-size:.84rem;">${escHtml(p.name)}</div>
+                ${p.companyName ? `<div style="font-size:.74rem;color:var(--muted);">${escHtml(p.companyName)}</div>` : ''}
+            </td>
+            <td>${typePill(p.type)}</td>
+            <td style="text-align:center;font-weight:600;">${p.currentLearners ?? '—'}</td>
+            <td style="color:var(--muted);font-size:.8rem;white-space:nowrap;">${p.endDate||'—'}</td>
+            <td>${p.pendingRegisters > 0
+                ? `<span class="pending-dot"><span class="dot-warn"></span><span style="font-size:.78rem;color:var(--warn);font-weight:600;">${p.pendingRegisters} pending</span></span>`
+                : `<span style="font-size:.78rem;color:var(--success);">✓ All clear</span>`}
+            </td>
+        </tr>`).join('')}</tbody>
+    </table></div>`;
+}
+
+// ── Pill helpers ──────────────────────────────────────────────────────────────
+function statusPill(s) {
+    if (!s) return '—';
+    const map = { PENDING:'pill-pending', APPROVED:'pill-approved', REJECTED:'pill-rejected' };
+    return `<span class="pill ${map[s]||''}">${s}</span>`;
+}
+function typePill(t) {
+    if (!t) return '—';
+    const cls = t === 'INTERNSHIP' ? 'pill-intern' : 'pill-learn';
+    const lbl = t === 'INTERNSHIP' ? '🏢 Internship' : '🎓 Learnership';
+    return `<span class="pill ${cls}">${lbl}</span>`;
+}
+
+// ── Sidebar (mobile) ──────────────────────────────────────────────────────────
+function toggleSidebar() {
+    document.getElementById('sidebar').classList.toggle('open');
+    document.getElementById('overlay').classList.toggle('open');
+}
+function closeSidebar() {
+    document.getElementById('sidebar').classList.remove('open');
+    document.getElementById('overlay').classList.remove('open');
+}
+
+// ── Utilities ─────────────────────────────────────────────────────────────────
+function setText(id, val) { const el = document.getElementById(id); if(el) el.textContent = val ?? '0'; }
+function initials(f, l) { return ((f||'').charAt(0) + (l||'').charAt(0)).toUpperCase(); }
+function escHtml(s) { if(!s) return ''; return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function err(msg)   { return `<div class="error-box">⚠️ ${escHtml(msg)}</div>`; }
+function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg; t.style.display = 'block';
+    setTimeout(() => { t.style.display = 'none'; }, 4000);
+}
+function logout() { localStorage.clear(); window.location.href = '/login'; }
+
+loadDashboard();
+</script>
+</body>
+</html>

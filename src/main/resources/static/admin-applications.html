@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ALPS - Applications</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary-blue: #004B87;
+            --light-blue: #E6F0FA;
+            --accent-blue: #0066CC;
+            --text-dark: #333333;
+            --text-gray: #666666;
+            --white: #FFFFFF;
+            --danger: #DC3545;
+            --success: #28A745;
+            --warning: #FFC107;
+            --border: #E0E0E0;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', sans-serif; }
+        body { background-color: #F5F7FA; display: flex; height: 100vh; overflow: hidden; }
+
+        /* Sidebar */
+        .sidebar { width: 250px; background-color: var(--primary-blue); color: var(--white); display: flex; flex-direction: column; }
+        .sidebar-header { padding: 20px; font-size: 24px; font-weight: bold; border-bottom: 1px solid rgba(255,255,255,0.1); }
+        .nav-links { list-style: none; padding: 20px 0; flex: 1; }
+        .nav-links li a { display: block; padding: 15px 20px; color: var(--white); text-decoration: none; transition: 0.3s; }
+        .nav-links li a:hover, .nav-links li.active a { background-color: rgba(255,255,255,0.1); border-left: 4px solid var(--white); }
+        .logout-btn { padding: 20px; background: none; border: none; color: var(--white); cursor: pointer; text-align: left; border-top: 1px solid rgba(255,255,255,0.1); font-size: 16px; }
+
+        /* Main Content */
+        .main-content { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+        .topbar { background: var(--white); padding: 15px 30px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); }
+        .topbar h2 { color: var(--text-dark); font-weight: 600; }
+        .content-area { padding: 30px; overflow-y: auto; flex: 1; position: relative; }
+
+        /* Filters */
+        .filters { display: flex; gap: 10px; margin-bottom: 20px; }
+        .filter-btn { padding: 8px 16px; border: 1px solid var(--border); border-radius: 20px; background: var(--white); cursor: pointer; transition: 0.2s; font-weight: 500; }
+        .filter-btn.active { background: var(--primary-blue); color: var(--white); border-color: var(--primary-blue); }
+
+        /* Table */
+        .table-container { background: var(--white); border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.05); overflow: hidden; }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { padding: 15px 20px; text-align: left; border-bottom: 1px solid var(--border); }
+        th { background: #FAFAFA; color: var(--text-gray); font-weight: 600; font-size: 14px; text-transform: uppercase; }
+        tr { cursor: pointer; transition: background 0.2s; }
+        tr:hover { background: var(--light-blue); }
+        
+        /* Badges */
+        .status-badge { padding: 6px 12px; border-radius: 20px; font-size: 12px; font-weight: 600; }
+        .status-PENDING { background: #FFF3CD; color: #856404; }
+        .status-APPROVED { background: #D4EDDA; color: #155724; }
+        .status-REJECTED { background: #F8D7DA; color: #721C24; }
+
+        /* Slide-over Panel */
+        .slide-panel { position: fixed; top: 0; right: -500px; width: 450px; height: 100vh; background: var(--white); box-shadow: -5px 0 15px rgba(0,0,0,0.1); transition: 0.3s; z-index: 1000; display: flex; flex-direction: column; }
+        .slide-panel.open { right: 0; }
+        .panel-header { padding: 20px; background: var(--primary-blue); color: var(--white); display: flex; justify-content: space-between; align-items: center; }
+        .panel-close { background: none; border: none; color: var(--white); font-size: 24px; cursor: pointer; }
+        .panel-body { padding: 20px; flex: 1; overflow-y: auto; color: var(--text-dark); }
+        .panel-footer { padding: 20px; border-top: 1px solid var(--border); display: flex; gap: 10px; }
+        
+        .panel-section { margin-bottom: 25px; }
+        .panel-section h4 { border-bottom: 1px solid var(--border); padding-bottom: 8px; margin-bottom: 10px; color: var(--primary-blue); }
+        .detail-row { display: flex; justify-content: space-between; margin-bottom: 8px; font-size: 14px; }
+        .detail-label { font-weight: 600; color: var(--text-gray); }
+        
+        .doc-link { display: inline-block; margin-right: 10px; margin-bottom: 10px; padding: 8px 12px; background: var(--light-blue); color: var(--accent-blue); text-decoration: none; border-radius: 4px; font-size: 13px; font-weight: 500; }
+        .doc-link:hover { background: #D0E3F5; }
+        .sig-preview { max-width: 100%; border: 1px solid var(--border); border-radius: 4px; margin-top: 10px; }
+
+        /* Buttons */
+        .btn { padding: 10px 20px; border: none; border-radius: 4px; cursor: pointer; font-weight: 600; flex: 1; color: var(--white); transition: 0.2s;}
+        .btn-approve { background: var(--success); }
+        .btn-approve:hover { background: #218838; }
+        .btn-reject { background: var(--danger); }
+        .btn-reject:hover { background: #C82333; }
+        .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+        /* Overlay */
+        .overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 999; display: none; }
+        .overlay.show { display: block; }
+    </style>
+</head>
+<body>
+
+    <aside class="sidebar">
+        <div class="sidebar-header">ALPS Admin</div>
+        <ul class="nav-links">
+            <li><a href="/admin/dashboard">Dashboard</a></li>
+            <li class="active"><a href="/admin/applications">Applications</a></li>
+            <li><a href="/admin/programmes">Programmes</a></li>
+            <li><a href="/admin/registers">Registers</a></li>
+        </ul>
+        <button class="logout-btn" onclick="logout()">Logout</button>
+    </aside>
+
+    <main class="main-content">
+        <header class="topbar">
+            <h2>Applications Review</h2>
+            <div id="admin-name">Admin Portal</div>
+        </header>
+
+        <section class="content-area">
+            <div class="filters">
+                <button class="filter-btn active" onclick="loadApplications('ALL', this)">All</button>
+                <button class="filter-btn" onclick="loadApplications('PENDING', this)">Pending</button>
+                <button class="filter-btn" onclick="loadApplications('APPROVED', this)">Approved</button>
+                <button class="filter-btn" onclick="loadApplications('REJECTED', this)">Rejected</button>
+            </div>
+
+            <div class="table-container">
+                <table id="applications-table">
+                    <thead>
+                        <tr>
+                            <th>Name</th>
+                            <th>ID Number</th>
+                            <th>Email</th>
+                            <th>Type</th>
+                            <th>Date Applied</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <!-- Data loaded via JS -->
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+
+    <div class="overlay" id="overlay" onclick="closePanel()"></div>
+
+    <div class="slide-panel" id="slide-panel">
+        <div class="panel-header">
+            <h3>Application Details</h3>
+            <button class="panel-close" onclick="closePanel()">&times;</button>
+        </div>
+        <div class="panel-body" id="panel-details">
+            <!-- Details loaded dynamically -->
+        </div>
+        <div class="panel-footer" id="panel-actions">
+            <!-- Actions loaded dynamically based on status -->
+        </div>
+    </div>
+
+    <script>
+        const token = localStorage.getItem('alps_token');
+        if (!token) window.location.href = '/login';
+
+        let currentActiveAppId = null;
+
+        document.addEventListener('DOMContentLoaded', () => {
+            loadApplications('ALL');
+        });
+
+        async function loadApplications(status, btnElement = null) {
+            if(btnElement) {
+                document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+                btnElement.classList.add('active');
+            }
+
+            let url = '/api/admin/applications?size=50';
+            if(status !== 'ALL') url += `&status=${status}`;
+
+            try {
+                const res = await fetch(url, {
+                    headers: { 'Authorization': 'Bearer ' + token }
+                });
+                
+                if(res.status === 403) {
+                    alert("Unauthorized. Admin access required.");
+                    window.location.href = '/login';
+                    return;
+                }
+                
+                const data = await res.json();
+                const tbody = document.querySelector('#applications-table tbody');
+                tbody.innerHTML = '';
+
+                data.content.forEach(app => {
+                    const date = new Date(app.createdAt).toLocaleDateString();
+                    const tr = document.createElement('tr');
+                    tr.onclick = () => openPanel(app.id);
+                    tr.innerHTML = `
+                        <td>${app.firstName} ${app.lastName}</td>
+                        <td>${app.idNumber}</td>
+                        <td>${app.email}</td>
+                        <td>${app.programmeType}</td>
+                        <td>${date}</td>
+                        <td><span class="status-badge status-${app.status}">${app.status}</span></td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+            } catch (err) {
+                console.error("Failed to load applications", err);
+            }
+        }
+
+        async function openPanel(id) {
+            currentActiveAppId = id;
+            try {
+                const res = await fetch(`/api/admin/applications/${id}`, {
+                    headers: { 'Authorization': 'Bearer ' + token }
+                });
+                const app = await res.json();
+
+                let detailsHtml = `
+                    <div class="panel-section">
+                        <h4>Personal Details</h4>
+                        <div class="detail-row"><span class="detail-label">Name:</span> <span>${app.firstName} ${app.lastName}</span></div>
+                        <div class="detail-row"><span class="detail-label">ID Number:</span> <span>${app.idNumber}</span></div>
+                        <div class="detail-row"><span class="detail-label">Email:</span> <span>${app.email}</span></div>
+                        <div class="detail-row"><span class="detail-label">Phone:</span> <span>${app.phone}</span></div>
+                        <div class="detail-row"><span class="detail-label">Address:</span> <span>${app.address || 'N/A'}</span></div>
+                    </div>
+                    <div class="panel-section">
+                        <h4>Qualification</h4>
+                        <div class="detail-row"><span class="detail-label">Name:</span> <span>${app.qualification || 'N/A'}</span></div>
+                        <div class="detail-row"><span class="detail-label">Institution:</span> <span>${app.institution || 'N/A'}</span></div>
+                        <div class="detail-row"><span class="detail-label">NQF Level:</span> <span>${app.nqfLevel || 'N/A'}</span></div>
+                        <div class="detail-row"><span class="detail-label">Type:</span> <span>${app.programmeType}</span></div>
+                    </div>
+                    <div class="panel-section">
+                        <h4>Documents</h4>
+                        <a href="/uploads/applications/${id}/cv_${id}.pdf" target="_blank" class="doc-link">View CV</a>
+                        <a href="/uploads/applications/${id}/transcript_${id}.pdf" target="_blank" class="doc-link">View Transcript</a>
+                        <a href="/uploads/applications/${id}/iddoc_${id}.pdf" target="_blank" class="doc-link">View ID Doc</a>
+                    </div>
+                    <div class="panel-section">
+                        <h4>Digital Signature</h4>
+                        <img src="/uploads/applications/${id}/signature_${id}.png" class="sig-preview" alt="Applicant Signature">
+                    </div>
+                `;
+                
+                document.getElementById('panel-details').innerHTML = detailsHtml;
+
+                let footerHtml = '';
+                if(app.status === 'PENDING') {
+                    footerHtml = `
+                        <button class="btn btn-approve" onclick="processApplication('approve')">Approve</button>
+                        <button class="btn btn-reject" onclick="processApplication('reject')">Reject</button>
+                    `;
+                } else {
+                    footerHtml = `
+                        <div style="flex: 1; text-align: center; color: var(--text-gray); font-weight: bold;">
+                            This application is already <span class="status-${app.status}" style="padding: 2px 5px; border-radius: 4px;">${app.status}</span>
+                        </div>
+                    `;
+                }
+                document.getElementById('panel-actions').innerHTML = footerHtml;
+
+                document.getElementById('slide-panel').classList.add('open');
+                document.getElementById('overlay').classList.add('show');
+            } catch (err) {
+                console.error(err);
+                alert("Failed to fetch details.");
+            }
+        }
+
+        function closePanel() {
+            document.getElementById('slide-panel').classList.remove('open');
+            document.getElementById('overlay').classList.remove('show');
+            currentActiveAppId = null;
+        }
+
+        async function processApplication(action) {
+            if(!currentActiveAppId) return;
+            
+            const footer = document.getElementById('panel-actions');
+            footer.innerHTML = `
+                <div style="text-align:center;flex:1;font-weight:600;">
+                    Are you sure you want to <span style="text-transform:uppercase;">${action}</span> this application?
+                </div>
+                <button class="btn btn-approve" onclick="doProcess('${action}')">Yes, ${action}</button>
+                <button class="btn" style="background:#666;" onclick="cancelProcess()">Cancel</button>
+            `;
+        }
+
+        function cancelProcess() {
+            // Re-render the approve/reject buttons
+            document.getElementById('panel-actions').innerHTML = `
+                <button class="btn btn-approve" onclick="processApplication('approve')">Approve</button>
+                <button class="btn btn-reject" onclick="processApplication('reject')">Reject</button>
+            `;
+        }
+
+        async function doProcess(action) {
+            const footer = document.getElementById('panel-actions');
+            footer.innerHTML = '<div style="text-align:center;flex:1;color:var(--text-gray);">Processing…</div>';
+            
+            try {
+                const res = await fetch(`/api/admin/applications/${currentActiveAppId}/${action}`, {
+                    method: 'PUT',
+                    headers: { 'Authorization': 'Bearer ' + token }
+                });
+                if(res.ok) {
+                    alert(`Application ${action}d successfully!`);
+                    closePanel();
+                    document.querySelector('.filter-btn.active').click();
+                } else {
+                    const text = await res.text().catch(() => '');
+                    alert("Failed: " + (text || 'Server error'));
+                    cancelProcess();
+                }
+            } catch (err) {
+                console.error(err);
+                alert("Network error: " + err.message);
+                cancelProcess();
+            }
+        }
+
+        function logout() {
+            localStorage.clear();
+            window.location.href = '/login';
+        }
+    </script>
+</body>
+</html>

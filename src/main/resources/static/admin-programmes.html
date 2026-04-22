@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Programmes – ALPS Admin</title>
+    <meta name="description" content="ALPS Admin: manage all internship and learnership programmes.">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        :root {
+            --brand:      #1a73e8;
+            --brand-dark: #1557c0;
+            --brand-dim:  rgba(26,115,232,.08);
+            --bg:         #f0f4ff;
+            --surface:    #ffffff;
+            --surface2:   #f4f7ff;
+            --border:     #dce3f5;
+            --text:       #1c2340;
+            --muted:      #6b7a99;
+            --success:    #1e8e3e;
+            --success-bg: #e6f4ea;
+            --danger:     #d93025;
+            --danger-bg:  #fce8e6;
+            --warn:       #b06000;
+            --warn-bg:    #fef3cd;
+            --intern-clr: #1a73e8;
+            --learn-clr:  #7b2ff7;
+            --learn-bg:   rgba(123,47,247,.08);
+            --radius:     14px;
+        }
+        body { font-family:'Inter',sans-serif; background:var(--bg); color:var(--text); min-height:100vh; -webkit-font-smoothing:antialiased; }
+
+        /* ── Nav ── */
+        .topnav { background:var(--brand); color:#fff; display:flex; align-items:center; justify-content:space-between; padding:0 28px; height:60px; position:sticky; top:0; z-index:100; box-shadow:0 2px 16px rgba(26,115,232,.3); }
+        .nav-brand { font-size:1rem; font-weight:700; color:#fff; text-decoration:none; display:flex; align-items:center; gap:8px; }
+        .nav-dot   { width:8px; height:8px; border-radius:50%; background:#fff; opacity:.7; }
+        .nav-links { display:flex; gap:6px; }
+        .nav-link  { color:rgba(255,255,255,.8); text-decoration:none; font-size:.82rem; padding:6px 12px; border-radius:8px; transition:background .2s; }
+        .nav-link:hover { background:rgba(255,255,255,.15); color:#fff; }
+        .nav-link.active { background:rgba(255,255,255,.2); color:#fff; font-weight:600; }
+        .btn-logout { background:rgba(255,255,255,.15); border:1px solid rgba(255,255,255,.3); color:#fff; border-radius:8px; padding:6px 14px; font-size:.8rem; font-family:inherit; cursor:pointer; transition:background .2s; }
+        .btn-logout:hover { background:rgba(255,255,255,.25); }
+
+        /* ── Container ── */
+        .container { max-width:1200px; margin:0 auto; padding:32px 24px 60px; }
+
+        /* ── Page header ── */
+        .page-head { display:flex; align-items:center; justify-content:space-between; margin-bottom:28px; flex-wrap:wrap; gap:14px; }
+        .page-head h1 { font-size:1.55rem; font-weight:800; letter-spacing:-.4px; }
+        .page-head p  { color:var(--muted); font-size:.87rem; margin-top:3px; }
+        .btn-primary { background:var(--brand); color:#fff; border:none; border-radius:10px; padding:10px 20px; font-size:.85rem; font-weight:600; font-family:inherit; cursor:pointer; display:flex; align-items:center; gap:8px; transition:background .2s,transform .15s; }
+        .btn-primary:hover { background:var(--brand-dark); transform:translateY(-1px); }
+
+        /* ── Summary cards ── */
+        .stats-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(200px,1fr)); gap:14px; margin-bottom:28px; }
+        .stat-card { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:20px 22px; box-shadow:0 2px 8px rgba(0,0,0,.04); transition:transform .2s,box-shadow .2s; }
+        .stat-card:hover { transform:translateY(-2px); box-shadow:0 6px 20px rgba(0,0,0,.08); }
+        .stat-icon { width:42px; height:42px; border-radius:12px; display:flex; align-items:center; justify-content:center; font-size:1.3rem; margin-bottom:12px; }
+        .stat-icon.blue    { background:var(--brand-dim); }
+        .stat-icon.purple  { background:var(--learn-bg); }
+        .stat-icon.green   { background:var(--success-bg); }
+        .stat-icon.orange  { background:var(--warn-bg); }
+        .stat-val  { font-size:1.8rem; font-weight:800; letter-spacing:-.5px; }
+        .stat-label{ font-size:.78rem; color:var(--muted); margin-top:2px; font-weight:500; }
+
+        /* ── Filters ── */
+        .filter-bar { display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-bottom:18px; }
+        .filter-sel { background:var(--surface); border:1px solid var(--border); border-radius:9px; padding:8px 14px; color:var(--text); font-size:.83rem; font-family:inherit; cursor:pointer; outline:none; transition:border-color .2s; }
+        .filter-sel:focus { border-color:var(--brand); }
+        .search-input { background:var(--surface); border:1px solid var(--border); border-radius:9px; padding:8px 14px; color:var(--text); font-size:.83rem; font-family:inherit; outline:none; transition:border-color .2s; min-width:200px; }
+        .search-input:focus { border-color:var(--brand); }
+        .filter-clear { background:none; border:none; color:var(--muted); font-size:.8rem; cursor:pointer; font-family:inherit; padding:4px 8px; border-radius:6px; transition:color .2s; }
+        .filter-clear:hover { color:var(--danger); }
+        .filter-count { margin-left:auto; font-size:.8rem; color:var(--muted); }
+
+        /* ── Table card ── */
+        .table-card { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); overflow:hidden; box-shadow:0 2px 10px rgba(0,0,0,.04); }
+        .table-scroll { overflow-x:auto; }
+        .prog-table { width:100%; border-collapse:collapse; font-size:.84rem; min-width:900px; }
+        .prog-table thead { background:var(--surface2); }
+        .prog-table th { text-align:left; padding:12px 16px; color:var(--muted); font-weight:600; font-size:.73rem; text-transform:uppercase; letter-spacing:.6px; border-bottom:1px solid var(--border); white-space:nowrap; }
+        .prog-table td { padding:14px 16px; border-bottom:1px solid var(--border); vertical-align:middle; }
+        .prog-table tr:last-child td { border-bottom:none; }
+        .prog-table tbody tr { transition:background .12s; }
+        .prog-table tbody tr:hover td { background:var(--brand-dim); }
+
+        /* Name cell */
+        .prog-name { font-weight:600; color:var(--text); }
+        .prog-company { font-size:.75rem; color:var(--muted); margin-top:2px; }
+
+        /* Type badge */
+        .type-badge { display:inline-flex; align-items:center; gap:5px; border-radius:20px; padding:3px 10px; font-size:.72rem; font-weight:700; text-transform:uppercase; letter-spacing:.4px; }
+        .type-intern  { background:var(--brand-dim); color:var(--intern-clr); }
+        .type-learn   { background:var(--learn-bg);  color:var(--learn-clr); }
+
+        /* Status badge */
+        .status-badge { display:inline-block; padding:3px 10px; border-radius:20px; font-size:.72rem; font-weight:600; }
+        .s-active    { background:var(--success-bg); color:var(--success); }
+        .s-completed { background:#f0f0f0; color:#666; }
+
+        /* Action buttons */
+        .actions { display:flex; gap:6px; }
+        .btn-view { background:none; border:1px solid var(--border); color:var(--muted); border-radius:7px; padding:5px 12px; font-size:.77rem; font-family:inherit; cursor:pointer; transition:all .15s; }
+        .btn-view:hover { border-color:var(--brand); color:var(--brand); }
+        .btn-edit { background:none; border:1px solid rgba(26,115,232,.4); color:var(--brand); border-radius:7px; padding:5px 12px; font-size:.77rem; font-family:inherit; cursor:pointer; transition:all .15s; }
+        .btn-edit:hover { background:var(--brand); color:#fff; }
+        .btn-deact { background:none; border:1px solid rgba(217,48,37,.3); color:var(--danger); border-radius:7px; padding:5px 12px; font-size:.77rem; font-family:inherit; cursor:pointer; transition:all .15s; }
+        .btn-deact:hover { background:var(--danger-bg); }
+
+        /* Loader / Empty */
+        .loader  { display:flex; align-items:center; justify-content:center; padding:60px; gap:12px; color:var(--muted); }
+        .spinner { width:22px; height:22px; border:3px solid var(--border); border-top-color:var(--brand); border-radius:50%; animation:spin .75s linear infinite; }
+        @keyframes spin { to{transform:rotate(360deg)} }
+        .empty { text-align:center; padding:56px; color:var(--muted); }
+        .empty-icon { font-size:2.8rem; margin-bottom:10px; }
+        .empty p { font-size:.9rem; }
+        .error-box { background:var(--danger-bg); border:1px solid rgba(217,48,37,.2); border-radius:var(--radius); padding:16px 20px; color:var(--danger); font-size:.88rem; }
+
+        /* ── Modal ── */
+        .modal-backdrop { position:fixed; inset:0; background:rgba(15,20,40,.6); display:none; align-items:flex-start; justify-content:center; z-index:300; padding:20px 16px 40px; overflow-y:auto; backdrop-filter:blur(4px); }
+        .modal-backdrop.open { display:flex; }
+        .modal { background:var(--surface); border:1px solid var(--border); border-radius:20px; padding:30px 32px; width:100%; max-width:700px; animation:slideUp .24s ease; margin:auto; }
+        @keyframes slideUp { from{transform:translateY(20px);opacity:0}to{transform:translateY(0);opacity:1} }
+        .modal-title { font-size:1.1rem; font-weight:700; margin-bottom:22px; display:flex; align-items:center; gap:10px; }
+        .form-section { font-size:.72rem; font-weight:700; text-transform:uppercase; letter-spacing:.8px; color:var(--muted); margin:18px 0 12px; padding-bottom:6px; border-bottom:1px solid var(--border); }
+        .form-grid  { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+        .form-group { display:flex; flex-direction:column; gap:5px; }
+        .form-group.full { grid-column:1/-1; }
+        .form-label { font-size:.73rem; color:var(--muted); font-weight:500; }
+        .form-input { background:var(--surface2); border:1px solid var(--border); border-radius:9px; padding:9px 13px; color:var(--text); font-size:.87rem; font-family:inherit; outline:none; transition:border-color .2s; width:100%; }
+        .form-input:focus { border-color:var(--brand); box-shadow:0 0 0 3px rgba(26,115,232,.1); }
+        .form-select { appearance:none; background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%236b7a99' stroke-width='2.5'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E"); background-repeat:no-repeat; background-position:right 12px center; padding-right:32px; cursor:pointer; }
+        .modal-actions { display:flex; justify-content:flex-end; gap:10px; margin-top:26px; padding-top:20px; border-top:1px solid var(--border); }
+        .btn-ghost  { background:none; border:1px solid var(--border); color:var(--muted); border-radius:9px; padding:9px 18px; font-size:.84rem; font-family:inherit; cursor:pointer; transition:all .18s; }
+        .btn-ghost:hover { border-color:var(--brand); color:var(--brand); }
+        .btn-submit { background:var(--brand); color:#fff; border:none; border-radius:9px; padding:9px 22px; font-size:.84rem; font-weight:600; font-family:inherit; cursor:pointer; transition:background .18s; }
+        .btn-submit:hover:not(:disabled) { background:var(--brand-dark); }
+        .btn-submit:disabled { opacity:.55; cursor:not-allowed; }
+
+        /* Toast */
+        #toast { position:fixed; bottom:24px; right:24px; background:var(--text); color:#fff; border-radius:10px; padding:12px 18px; font-size:.85rem; display:none; z-index:400; max-width:340px; box-shadow:0 4px 20px rgba(0,0,0,.2); }
+        #toast.success { background:var(--success); }
+        #toast.error   { background:var(--danger); }
+    </style>
+</head>
+<body>
+
+<!-- Nav -->
+<nav class="topnav">
+    <a class="nav-brand" href="/admin/dashboard"><div class="nav-dot"></div>ALPS &nbsp;·&nbsp; Admin</a>
+    <div class="nav-links">
+        <a class="nav-link" href="/admin/dashboard">Dashboard</a>
+        <a class="nav-link" href="/admin/applications">Applications</a>
+        <a class="nav-link active" href="/admin/programmes">Programmes</a>
+    </div>
+    <button class="btn-logout" onclick="logout()">Logout</button>
+</nav>
+
+<div class="container">
+
+    <!-- Page header -->
+    <div class="page-head">
+        <div>
+            <h1>📋 Programmes</h1>
+            <p>Manage internship and learnership programmes for Adom Technologies.</p>
+        </div>
+        <button class="btn-primary" onclick="openModal('add')">
+            <span style="font-size:1rem;line-height:1">＋</span> Add New Programme
+        </button>
+    </div>
+
+    <!-- Summary cards -->
+    <div class="stats-grid" id="statsGrid">
+        <div class="stat-card"><div class="stat-icon blue">📋</div><div class="stat-val" id="statTotal">—</div><div class="stat-label">Total Programmes</div></div>
+        <div class="stat-card"><div class="stat-icon blue">🏢</div><div class="stat-val" id="statInternship">—</div><div class="stat-label">Active Internships</div></div>
+        <div class="stat-card"><div class="stat-icon purple">🎓</div><div class="stat-val" id="statLearnership">—</div><div class="stat-label">Active Learnerships</div></div>
+        <div class="stat-card"><div class="stat-icon green">👥</div><div class="stat-val" id="statLearners">—</div><div class="stat-label">Total Learners</div></div>
+    </div>
+
+    <!-- Filter bar -->
+    <div class="filter-bar">
+        <input class="search-input" type="text" id="searchInput" placeholder="🔍 Search programme name…" oninput="applyFilters()">
+        <select class="filter-sel" id="typeFilter" onchange="applyFilters()">
+            <option value="">All Types</option>
+            <option value="INTERNSHIP">Internship</option>
+            <option value="LEARNERSHIP">Learnership</option>
+        </select>
+        <select class="filter-sel" id="statusFilter" onchange="applyFilters()">
+            <option value="">All Statuses</option>
+            <option value="ACTIVE">Active</option>
+            <option value="COMPLETED">Completed</option>
+        </select>
+        <button class="filter-clear" onclick="clearFilters()">✕ Clear</button>
+        <span class="filter-count" id="filterCount"></span>
+    </div>
+
+    <!-- Table -->
+    <div class="table-card">
+        <div class="table-scroll">
+            <table class="prog-table" id="progTable">
+                <thead>
+                    <tr>
+                        <th>Programme Name</th>
+                        <th>Type</th>
+                        <th>Contract No</th>
+                        <th>NQF Level</th>
+                        <th>Start Date</th>
+                        <th>End Date</th>
+                        <th>Learners</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="progBody">
+                    <tr><td colspan="9"><div class="loader"><div class="spinner"></div> Loading programmes…</div></td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</div>
+
+<!-- ══ PROGRAMME MODAL (Add / Edit) ══ -->
+<div class="modal-backdrop" id="progModal">
+    <div class="modal">
+        <div class="modal-title" id="modalTitle">📋 Add New Programme</div>
+
+        <div class="form-section">Programme Identity</div>
+        <div class="form-grid">
+            <div class="form-group full">
+                <label class="form-label">Programme Name *</label>
+                <input class="form-input" type="text" id="fName" placeholder="e.g. 2024 ICT Learnership – Batch 1">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Programme Type *</label>
+                <select class="form-input form-select" id="fType">
+                    <option value="">Select type…</option>
+                    <option value="INTERNSHIP">Internship</option>
+                    <option value="LEARNERSHIP">Learnership</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Status</label>
+                <select class="form-input form-select" id="fStatus">
+                    <option value="ACTIVE">Active</option>
+                    <option value="COMPLETED">Completed</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="form-section">Company / Host Information</div>
+        <div class="form-grid">
+            <div class="form-group">
+                <label class="form-label">Company Name</label>
+                <input class="form-input" type="text" id="fCompanyName" placeholder="e.g. Adom Technologies">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Host Employer</label>
+                <input class="form-input" type="text" id="fHostEmployer">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Contract No</label>
+                <input class="form-input" type="text" id="fContractNo" placeholder="e.g. AT-2024-L01">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Training Provider</label>
+                <input class="form-input" type="text" id="fTrainingProvider">
+            </div>
+        </div>
+
+        <div class="form-section">Qualification Details</div>
+        <div class="form-grid">
+            <div class="form-group">
+                <label class="form-label">Qualification ID</label>
+                <input class="form-input" type="text" id="fQualificationId" placeholder="e.g. 61591">
+            </div>
+            <div class="form-group">
+                <label class="form-label">NQF Level</label>
+                <input class="form-input" type="text" id="fNqfLevel" placeholder="e.g. 5">
+            </div>
+            <div class="form-group full">
+                <label class="form-label">Qualification Title</label>
+                <input class="form-input" type="text" id="fQualificationTitle" placeholder="e.g. National Certificate: IT Support">
+            </div>
+            <div class="form-group full">
+                <label class="form-label">Programme Description</label>
+                <textarea class="form-input" id="fDescription" rows="3" placeholder="Brief description of the programme…" style="resize:vertical;"></textarea>
+            </div>
+        </div>
+
+        <div class="form-section">Duration &amp; Learner Numbers</div>
+        <div class="form-grid">
+            <div class="form-group">
+                <label class="form-label">Start Date</label>
+                <input class="form-input" type="date" id="fStartDate">
+            </div>
+            <div class="form-group">
+                <label class="form-label">End Date</label>
+                <input class="form-input" type="date" id="fEndDate">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Total Learners Approved</label>
+                <input class="form-input" type="number" id="fTotalApproved" placeholder="e.g. 20" min="0">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Current Learners</label>
+                <input class="form-input" type="number" id="fCurrentLearners" placeholder="e.g. 18" min="0">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Number of Terminations</label>
+                <input class="form-input" type="number" id="fTerminations" placeholder="e.g. 2" min="0">
+            </div>
+        </div>
+
+        <div class="modal-actions">
+            <button class="btn-ghost" onclick="closeModal()">Cancel</button>
+            <button class="btn-submit" id="submitBtn" onclick="submitProgramme()">Save Programme</button>
+        </div>
+    </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+const token = localStorage.getItem('alps_token');
+if (!token) window.location.href = '/login';
+
+let allProgrammes = [];
+let editingId = null;
+
+// ── Load programmes ──────────────────────────────────────────────────────────
+async function loadProgrammes() {
+    try {
+        const res = await fetch('/api/admin/programmes', { headers: auth() });
+        if (res.status === 401) { localStorage.clear(); window.location.href = '/login'; return; }
+        if (!res.ok) throw new Error('Server error ' + res.status);
+        allProgrammes = await res.json();
+        renderStats(allProgrammes);
+        applyFilters();
+    } catch(e) {
+        document.getElementById('progBody').innerHTML =
+            `<tr><td colspan="9" style="padding:20px"><div class="error-box">⚠️ ${escHtml(e.message)}</div></td></tr>`;
+    }
+}
+
+// ── Stats ─────────────────────────────────────────────────────────────────────
+function renderStats(progs) {
+    document.getElementById('statTotal').textContent      = progs.length;
+    document.getElementById('statInternship').textContent = progs.filter(p => p.type === 'INTERNSHIP' && p.status === 'ACTIVE').length;
+    document.getElementById('statLearnership').textContent= progs.filter(p => p.type === 'LEARNERSHIP'&& p.status === 'ACTIVE').length;
+    const totalLearners = progs.reduce((s, p) => s + (p.currentLearners || 0), 0);
+    document.getElementById('statLearners').textContent   = totalLearners;
+}
+
+// ── Filter & render ───────────────────────────────────────────────────────────
+function applyFilters() {
+    const q      = document.getElementById('searchInput').value.trim().toLowerCase();
+    const type   = document.getElementById('typeFilter').value;
+    const status = document.getElementById('statusFilter').value;
+
+    const filtered = allProgrammes.filter(p => {
+        const nameMatch = !q || (p.name||'').toLowerCase().includes(q) || (p.companyName||'').toLowerCase().includes(q);
+        const typeMatch = !type   || p.type   === type;
+        const statMatch = !status || p.status === status;
+        return nameMatch && typeMatch && statMatch;
+    });
+
+    document.getElementById('filterCount').textContent =
+        filtered.length < allProgrammes.length ? `Showing ${filtered.length} of ${allProgrammes.length}` : `${allProgrammes.length} programmes`;
+
+    renderTable(filtered);
+}
+
+function clearFilters() {
+    document.getElementById('searchInput').value = '';
+    document.getElementById('typeFilter').value  = '';
+    document.getElementById('statusFilter').value= '';
+    applyFilters();
+}
+
+function renderTable(progs) {
+    const body = document.getElementById('progBody');
+    if (!progs.length) {
+        body.innerHTML = `<tr><td colspan="9"><div class="empty">
+            <div class="empty-icon">📭</div>
+            <p>No programmes match your filters.</p>
+        </div></td></tr>`;
+        return;
+    }
+
+    body.innerHTML = progs.map(p => {
+        const typeBadge = p.type === 'INTERNSHIP'
+            ? `<span class="type-badge type-intern">🏢 Internship</span>`
+            : `<span class="type-badge type-learn">🎓 Learnership</span>`;
+        const statBadge = p.status === 'ACTIVE'
+            ? `<span class="status-badge s-active">● Active</span>`
+            : `<span class="status-badge s-completed">○ Completed</span>`;
+
+        return `<tr>
+            <td>
+                <div class="prog-name">${escHtml(p.name)}</div>
+                ${p.companyName ? `<div class="prog-company">🏢 ${escHtml(p.companyName)}</div>` : ''}
+            </td>
+            <td>${typeBadge}</td>
+            <td style="color:var(--muted);font-size:.82rem;">${escHtml(p.contractNo)||'—'}</td>
+            <td style="text-align:center;">${escHtml(p.nqfLevel)||'—'}</td>
+            <td style="color:var(--muted);font-size:.82rem;">${p.startDate||'—'}</td>
+            <td style="color:var(--muted);font-size:.82rem;">${p.endDate||'—'}</td>
+            <td style="text-align:center;font-weight:600;">${p.currentLearners??'—'}</td>
+            <td>${statBadge}</td>
+            <td>
+                <div class="actions">
+                    <button class="btn-view" onclick="viewProgramme(${p.id})">View</button>
+                    <button class="btn-edit" onclick="openModal('edit',${p.id})">Edit</button>
+                    ${p.status === 'ACTIVE' ? `<button class="btn-deact" onclick="deactivate(${p.id})">Deactivate</button>` : ''}
+                </div>
+            </td>
+        </tr>`;
+    }).join('');
+}
+
+// ── View / Deactivate ─────────────────────────────────────────────────────────
+function viewProgramme(id) { window.location.href = `/admin/programmes/${id}`; }
+
+async function deactivate(id) {
+    if (!confirm('Deactivate this programme? Its status will be set to COMPLETED.')) return;
+    try {
+        const res = await fetch(`/api/admin/programmes/${id}`, { method:'DELETE', headers: auth() });
+        const d = await res.json();
+        if (res.ok) { showToast('Programme deactivated.', 'success'); loadProgrammes(); }
+        else showToast('Error: ' + (d.error || d.message), 'error');
+    } catch(e) { showToast('Error: '+e.message,'error'); }
+}
+
+// ── Modal ─────────────────────────────────────────────────────────────────────
+const FIELDS = ['Name','Type','Status','CompanyName','HostEmployer','ContractNo','TrainingProvider',
+                'QualificationId','NqfLevel','QualificationTitle','Description','StartDate','EndDate',
+                'TotalApproved','CurrentLearners','Terminations'];
+
+function openModal(mode, id) {
+    editingId = null;
+    // Reset form
+    FIELDS.forEach(f => {
+        const el = document.getElementById('f'+f);
+        if (el) el.value = '';
+    });
+    document.getElementById('fStatus').value = 'ACTIVE';
+
+    if (mode === 'edit' && id) {
+        const p = allProgrammes.find(x => x.id === id);
+        if (!p) { viewProgramme(id); return; }  // detail page has all fields
+        editingId = id;
+        document.getElementById('modalTitle').textContent = '✏️ Edit Programme';
+        document.getElementById('submitBtn').textContent  = 'Update Programme';
+
+        // Fetch full detail for edit (summary map may lack some fields)
+        fetchAndFillEditForm(id);
+    } else {
+        document.getElementById('modalTitle').textContent = '📋 Add New Programme';
+        document.getElementById('submitBtn').textContent  = 'Save Programme';
+    }
+
+    document.getElementById('progModal').classList.add('open');
+}
+
+async function fetchAndFillEditForm(id) {
+    try {
+        const res = await fetch(`/api/admin/programmes/${id}`, { headers: auth() });
+        const p = await res.json();
+        document.getElementById('fName').value              = p.name  || '';
+        document.getElementById('fType').value              = p.type  || '';
+        document.getElementById('fStatus').value            = p.status|| 'ACTIVE';
+        document.getElementById('fCompanyName').value       = p.companyName       || '';
+        document.getElementById('fHostEmployer').value      = p.hostEmployer      || '';
+        document.getElementById('fContractNo').value        = p.contractNo        || '';
+        document.getElementById('fTrainingProvider').value  = p.trainingProvider  || '';
+        document.getElementById('fQualificationId').value   = p.qualificationId   || '';
+        document.getElementById('fNqfLevel').value          = p.nqfLevel          || '';
+        document.getElementById('fQualificationTitle').value= p.qualificationTitle|| '';
+        document.getElementById('fDescription').value       = p.programmeDescription || '';
+        document.getElementById('fStartDate').value         = p.startDate  || '';
+        document.getElementById('fEndDate').value           = p.endDate    || '';
+        document.getElementById('fTotalApproved').value     = p.totalLearnersApproved  ?? '';
+        document.getElementById('fCurrentLearners').value   = p.currentLearners        ?? '';
+        document.getElementById('fTerminations').value      = p.numberOfTerminations   ?? '';
+    } catch(e) { showToast('Failed to load programme: '+e.message,'error'); }
+}
+
+function closeModal() { document.getElementById('progModal').classList.remove('open'); }
+
+async function submitProgramme() {
+    const name = document.getElementById('fName').value.trim();
+    const type = document.getElementById('fType').value;
+    if (!name) { showToast('Programme name is required.','error'); return; }
+    if (!type) { showToast('Please select a programme type.','error'); return; }
+
+    const body = {
+        name,
+        type,
+        status:              document.getElementById('fStatus').value,
+        companyName:         document.getElementById('fCompanyName').value.trim() || null,
+        hostEmployer:        document.getElementById('fHostEmployer').value.trim() || null,
+        contractNo:          document.getElementById('fContractNo').value.trim() || null,
+        trainingProvider:    document.getElementById('fTrainingProvider').value.trim() || null,
+        qualificationId:     document.getElementById('fQualificationId').value.trim() || null,
+        nqfLevel:            document.getElementById('fNqfLevel').value.trim() || null,
+        qualificationTitle:  document.getElementById('fQualificationTitle').value.trim() || null,
+        programmeDescription:document.getElementById('fDescription').value.trim() || null,
+        startDate:           document.getElementById('fStartDate').value || null,
+        endDate:             document.getElementById('fEndDate').value || null,
+        totalLearnersApproved: numVal('fTotalApproved'),
+        currentLearners:       numVal('fCurrentLearners'),
+        numberOfTerminations:  numVal('fTerminations'),
+    };
+
+    const btn = document.getElementById('submitBtn');
+    btn.disabled = true;
+    btn.textContent = editingId ? 'Updating…' : 'Saving…';
+
+    const url    = editingId ? `/api/admin/programmes/${editingId}` : '/api/admin/programmes';
+    const method = editingId ? 'PUT' : 'POST';
+
+    try {
+        const res = await fetch(url, {
+            method, headers:{...auth(),'Content-Type':'application/json'}, body: JSON.stringify(body)
+        });
+        const d = await res.json();
+        if (res.ok) {
+            closeModal();
+            showToast(editingId ? '✅ Programme updated.' : '✅ Programme created.', 'success');
+            if (!editingId && d.id) setTimeout(() => viewProgramme(d.id), 600);
+            else loadProgrammes();
+        } else {
+            showToast('Error: '+(d.error||d.message||'Unknown'),'error');
+        }
+    } catch(e) { showToast('Network error: '+e.message,'error'); }
+
+    btn.disabled = false;
+    btn.textContent = editingId ? 'Update Programme' : 'Save Programme';
+}
+
+// ── Utilities ─────────────────────────────────────────────────────────────────
+function auth()    { return { 'Authorization': 'Bearer '+token }; }
+function numVal(id){ const v = document.getElementById(id)?.value; return v ? parseInt(v) : null; }
+function escHtml(s){ if(!s) return ''; return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function showToast(msg, type) {
+    const t = document.getElementById('toast');
+    t.textContent = msg; t.className = type; t.style.display = 'block';
+    setTimeout(() => { t.style.display='none'; }, 3500);
+}
+function logout() { localStorage.clear(); window.location.href = '/login'; }
+
+// Close modal on backdrop click
+document.getElementById('progModal').addEventListener('click', e => {
+    if (e.target === document.getElementById('progModal'))
+        document.getElementById('progModal').classList.remove('open');
+});
+
+loadProgrammes();
+</script>
+</body>
+</html>
