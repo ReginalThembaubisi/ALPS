@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Admin Dashboard – ALPS</title>
-    <meta name="description" content="ALPS Admin Dashboard: overview of applications, programmes, and learner activity.">
+    <meta name="description" content="ALPS Admin Dashboard: overview of applications.">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     <style>
         *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -131,8 +131,7 @@
         .qa-btn.primary:hover { background:var(--brand-dark); color:#fff; border-color:var(--brand-dark); }
 
         /* ── Section layout ── */
-        .section-grid { display:grid; grid-template-columns:1fr 1fr; gap:20px; }
-        @media(max-width:1100px) { .section-grid { grid-template-columns:1fr; } }
+        .section-grid { display:grid; grid-template-columns:1fr; gap:20px; }
 
         /* ── Card ── */
         .card { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); overflow:hidden; box-shadow:0 2px 8px rgba(0,0,0,.04); }
@@ -156,10 +155,6 @@
         .pill-rejected { background:var(--danger-bg);  color:var(--danger); }
         .pill-intern   { background:var(--brand-dim2); color:var(--brand); }
         .pill-learn    { background:var(--purple-bg);  color:var(--purple); }
-
-        /* Notification dot */
-        .pending-dot { display:inline-flex; align-items:center; gap:5px; }
-        .dot-warn { width:8px; height:8px; border-radius:50%; background:#f39c12; flex-shrink:0; }
 
         /* Loader / empty */
         .loader { display:flex; align-items:center; justify-content:center; padding:48px; gap:12px; color:var(--muted); }
@@ -214,15 +209,6 @@
             <span class="icon">📄</span> Applications
             <span class="nav-badge warn" id="navPendingBadge" style="display:none;"></span>
         </a>
-        <a class="nav-item" href="/admin/programmes">
-            <span class="icon">📋</span> Programmes
-        </a>
-
-        <div class="nav-section">Verification</div>
-        <a class="nav-item" href="/admin/programmes" id="navRegLink" title="Access registers through Programmes">
-            <span class="icon">✅</span> Registers
-            <span class="nav-badge warn" id="navVerifyBadge" style="display:none;"></span>
-        </a>
     </div>
 
     <div class="sidebar-bottom">
@@ -263,14 +249,8 @@
 
         <!-- Quick actions -->
         <div class="quick-actions">
-            <button class="qa-btn primary" onclick="window.location='/admin/programmes'">
-                ＋ New Programme
-            </button>
-            <button class="qa-btn" onclick="window.location='/admin/applications'">
+            <button class="qa-btn primary" onclick="window.location='/admin/applications'">
                 📄 View Applications
-            </button>
-            <button class="qa-btn" onclick="window.location='/admin/programmes'">
-                📋 Manage Registers
             </button>
         </div>
 
@@ -291,34 +271,14 @@
                 <div class="stat-val" id="sApprovedApps">—</div>
                 <div class="stat-label">Approved</div>
             </div>
-            <div class="stat-card blue">
-                <div class="stat-icon">📋</div>
-                <div class="stat-val" id="sActiveProgs">—</div>
-                <div class="stat-label">Active Programmes</div>
-            </div>
-            <div class="stat-card green">
-                <div class="stat-icon">👥</div>
-                <div class="stat-val" id="sLearners">—</div>
-                <div class="stat-label">Active Learners</div>
-            </div>
-            <div class="stat-card blue">
-                <div class="stat-icon">🏢</div>
-                <div class="stat-val" id="sInternships">—</div>
-                <div class="stat-label">Internships</div>
-            </div>
-            <div class="stat-card purple">
-                <div class="stat-icon">🎓</div>
-                <div class="stat-val" id="sLearnerships">—</div>
-                <div class="stat-label">Learnerships</div>
-            </div>
             <div class="stat-card danger">
-                <div class="stat-icon">🔔</div>
-                <div class="stat-val" id="sPendingVerify">—</div>
-                <div class="stat-label">Pending Verifications</div>
+                <div class="stat-icon">❌</div>
+                <div class="stat-val" id="sRejectedApps">—</div>
+                <div class="stat-label">Rejected</div>
             </div>
         </div>
 
-        <!-- Two-column section -->
+        <!-- One-column section -->
         <div class="section-grid">
 
             <!-- Recent Applications -->
@@ -328,17 +288,6 @@
                     <a class="card-link" href="/admin/applications">View all →</a>
                 </div>
                 <div id="recentAppsTable">
-                    <div class="loader"><div class="spinner"></div> Loading…</div>
-                </div>
-            </div>
-
-            <!-- Active Programmes -->
-            <div class="card">
-                <div class="card-header">
-                    <span class="card-title">📋 Active Programmes</span>
-                    <a class="card-link" href="/admin/programmes">View all →</a>
-                </div>
-                <div id="activeProgsTable">
                     <div class="loader"><div class="spinner"></div> Loading…</div>
                 </div>
             </div>
@@ -376,12 +325,10 @@ async function loadDashboard() {
         const d = await res.json();
         renderStats(d);
         renderRecentApps(d.recentApplications || []);
-        renderActiveProgs(d.activeProgrammesList || []);
         updateNavBadges(d);
     } catch(e) {
         showToast('Failed to load dashboard: ' + e.message);
         document.getElementById('recentAppsTable').innerHTML = err(e.message);
-        document.getElementById('activeProgsTable').innerHTML = err(e.message);
     }
 }
 
@@ -390,20 +337,13 @@ function renderStats(d) {
     setText('sTotalApps',      d.totalApplications);
     setText('sPendingApps',    d.pendingApplications);
     setText('sApprovedApps',   d.approvedApplications);
-    setText('sActiveProgs',    d.activeProgrammes);
-    setText('sLearners',       d.totalActiveLearners);
-    setText('sInternships',    d.totalInternships);
-    setText('sLearnerships',   d.totalLearnerships);
-    setText('sPendingVerify',  d.pendingVerifications);
+    setText('sRejectedApps',   d.rejectedApplications);
 }
 
 // ── Nav badges ────────────────────────────────────────────────────────────────
 function updateNavBadges(d) {
     const pb = document.getElementById('navPendingBadge');
     if (d.pendingApplications > 0) { pb.textContent = d.pendingApplications; pb.style.display = 'inline'; }
-
-    const vb = document.getElementById('navVerifyBadge');
-    if (d.pendingVerifications > 0) { vb.textContent = d.pendingVerifications; vb.style.display = 'inline'; }
 }
 
 // ── Recent Applications ───────────────────────────────────────────────────────
@@ -429,32 +369,6 @@ function renderRecentApps(apps) {
             <td>${typePill(a.programmeType)}</td>
             <td style="color:var(--muted);font-size:.8rem;white-space:nowrap;">${a.createdAt||'—'}</td>
             <td>${statusPill(a.status)}</td>
-        </tr>`).join('')}</tbody>
-    </table></div>`;
-}
-
-// ── Active Programmes ─────────────────────────────────────────────────────────
-function renderActiveProgs(progs) {
-    const el = document.getElementById('activeProgsTable');
-    if (!progs.length) { el.innerHTML = '<div class="empty">No active programmes.</div>'; return; }
-    el.innerHTML = `<div style="overflow-x:auto;">
-    <table class="data-table">
-        <thead><tr>
-            <th>Programme</th><th>Type</th><th>Learners</th><th>End Date</th><th>Registers</th>
-        </tr></thead>
-        <tbody>${progs.map(p => `
-        <tr onclick="window.location='/admin/programmes/${p.id}'">
-            <td>
-                <div style="font-weight:600;font-size:.84rem;">${escHtml(p.name)}</div>
-                ${p.companyName ? `<div style="font-size:.74rem;color:var(--muted);">${escHtml(p.companyName)}</div>` : ''}
-            </td>
-            <td>${typePill(p.type)}</td>
-            <td style="text-align:center;font-weight:600;">${p.currentLearners ?? '—'}</td>
-            <td style="color:var(--muted);font-size:.8rem;white-space:nowrap;">${p.endDate||'—'}</td>
-            <td>${p.pendingRegisters > 0
-                ? `<span class="pending-dot"><span class="dot-warn"></span><span style="font-size:.78rem;color:var(--warn);font-weight:600;">${p.pendingRegisters} pending</span></span>`
-                : `<span style="font-size:.78rem;color:var(--success);">✓ All clear</span>`}
-            </td>
         </tr>`).join('')}</tbody>
     </table></div>`;
 }

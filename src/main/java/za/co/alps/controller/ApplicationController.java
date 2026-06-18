@@ -35,8 +35,7 @@ public class ApplicationController {
             @RequestParam("programmeType") String programmeType,
             @RequestParam("cv") MultipartFile cv,
             @RequestParam("transcript") MultipartFile transcript,
-            @RequestParam("idDoc") MultipartFile idDoc,
-            @RequestParam("signature") MultipartFile signature) {
+            @RequestParam("idDoc") MultipartFile idDoc) {
 
         Application application = Application.builder()
                 .firstName(firstName)
@@ -58,12 +57,10 @@ public class ApplicationController {
             String cvPath = fileStorageService.storeFile(application.getId(), "cv_" + application.getId() + ".pdf", cv);
             String transcriptPath = fileStorageService.storeFile(application.getId(), "transcript_" + application.getId() + ".pdf", transcript);
             String idDocPath = fileStorageService.storeFile(application.getId(), "iddoc_" + application.getId() + ".pdf", idDoc);
-            String signaturePath = fileStorageService.storeFile(application.getId(), "signature_" + application.getId() + ".png", signature);
 
             application.setCvPath(cvPath);
             application.setTranscriptPath(transcriptPath);
             application.setIdDocPath(idDocPath);
-            application.setSignaturePath(signaturePath);
 
             applicationRepository.save(application);
 

@@ -47,6 +47,7 @@
         th { background: #FAFAFA; color: var(--text-gray); font-weight: 600; font-size: 14px; text-transform: uppercase; }
         tr { cursor: pointer; transition: background 0.2s; }
         tr:hover { background: var(--light-blue); }
+        .empty-row { text-align: center; color: var(--text-gray); padding: 40px 20px; font-size: 14px; }
         
         /* Badges */
         .status-badge { padding: 6px 12px; border-radius: 20px; font-size: 12px; font-weight: 600; }
@@ -55,12 +56,22 @@
         .status-REJECTED { background: #F8D7DA; color: #721C24; }
 
         /* Slide-over Panel */
-        .slide-panel { position: fixed; top: 0; right: -500px; width: 450px; height: 100vh; background: var(--white); box-shadow: -5px 0 15px rgba(0,0,0,0.1); transition: 0.3s; z-index: 1000; display: flex; flex-direction: column; }
+        .slide-panel {
+            position: fixed; top: 0; right: -500px; width: 450px; height: 100vh;
+            background: var(--white); box-shadow: -5px 0 15px rgba(0,0,0,0.1);
+            transition: right 0.3s ease; z-index: 1001;
+            display: flex; flex-direction: column;
+        }
         .slide-panel.open { right: 0; }
-        .panel-header { padding: 20px; background: var(--primary-blue); color: var(--white); display: flex; justify-content: space-between; align-items: center; }
+        .panel-header { padding: 20px; background: var(--primary-blue); color: var(--white); display: flex; justify-content: space-between; align-items: center; flex-shrink: 0; }
         .panel-close { background: none; border: none; color: var(--white); font-size: 24px; cursor: pointer; }
         .panel-body { padding: 20px; flex: 1; overflow-y: auto; color: var(--text-dark); }
-        .panel-footer { padding: 20px; border-top: 1px solid var(--border); display: flex; gap: 10px; }
+        .panel-footer {
+            padding: 16px 20px; border-top: 2px solid var(--border);
+            display: flex; gap: 10px; align-items: center;
+            flex-shrink: 0; background: var(--white);
+            position: relative; z-index: 1002;
+        }
         
         .panel-section { margin-bottom: 25px; }
         .panel-section h4 { border-bottom: 1px solid var(--border); padding-bottom: 8px; margin-bottom: 10px; color: var(--primary-blue); }
@@ -72,16 +83,44 @@
         .sig-preview { max-width: 100%; border: 1px solid var(--border); border-radius: 4px; margin-top: 10px; }
 
         /* Buttons */
-        .btn { padding: 10px 20px; border: none; border-radius: 4px; cursor: pointer; font-weight: 600; flex: 1; color: var(--white); transition: 0.2s;}
+        .btn {
+            padding: 12px 20px; border: none; border-radius: 6px;
+            cursor: pointer; font-weight: 700; font-size: 14px;
+            flex: 1; color: var(--white); transition: all 0.2s;
+            text-transform: uppercase; letter-spacing: 0.5px;
+        }
         .btn-approve { background: var(--success); }
-        .btn-approve:hover { background: #218838; }
+        .btn-approve:hover { background: #218838; transform: translateY(-1px); }
         .btn-reject { background: var(--danger); }
-        .btn-reject:hover { background: #C82333; }
-        .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+        .btn-reject:hover { background: #C82333; transform: translateY(-1px); }
+        .btn-secondary { background: #666; }
+        .btn-secondary:hover { background: #555; }
+        .btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+        /* Confirmation bar inside footer */
+        .confirm-bar {
+            display: flex; flex-direction: column; gap: 8px; width: 100%;
+        }
+        .confirm-text {
+            text-align: center; font-weight: 600; font-size: 14px; color: var(--text-dark);
+            padding: 4px 0;
+        }
+        .confirm-buttons { display: flex; gap: 10px; }
 
         /* Overlay */
         .overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 999; display: none; }
         .overlay.show { display: block; }
+
+        /* Toast */
+        .toast {
+            position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%);
+            padding: 14px 28px; border-radius: 10px; color: #fff; font-weight: 600;
+            font-size: 14px; z-index: 2000; display: none;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.25);
+        }
+        .toast.success { background: var(--success); }
+        .toast.error { background: var(--danger); }
+        .toast.show { display: block; }
     </style>
 </head>
 <body>
@@ -91,10 +130,8 @@
         <ul class="nav-links">
             <li><a href="/admin/dashboard">Dashboard</a></li>
             <li class="active"><a href="/admin/applications">Applications</a></li>
-            <li><a href="/admin/programmes">Programmes</a></li>
-            <li><a href="/admin/registers">Registers</a></li>
         </ul>
-        <button class="logout-btn" onclick="logout()">Logout</button>
+        <button class="logout-btn" id="logoutBtn">Logout</button>
     </aside>
 
     <main class="main-content">
@@ -105,10 +142,10 @@
 
         <section class="content-area">
             <div class="filters">
-                <button class="filter-btn active" onclick="loadApplications('ALL', this)">All</button>
-                <button class="filter-btn" onclick="loadApplications('PENDING', this)">Pending</button>
-                <button class="filter-btn" onclick="loadApplications('APPROVED', this)">Approved</button>
-                <button class="filter-btn" onclick="loadApplications('REJECTED', this)">Rejected</button>
+                <button class="filter-btn active" data-status="ALL">All</button>
+                <button class="filter-btn" data-status="PENDING">Pending</button>
+                <button class="filter-btn" data-status="APPROVED">Approved</button>
+                <button class="filter-btn" data-status="REJECTED">Rejected</button>
             </div>
 
             <div class="table-container">
@@ -123,199 +160,265 @@
                             <th>Status</th>
                         </tr>
                     </thead>
-                    <tbody>
-                        <!-- Data loaded via JS -->
+                    <tbody id="app-tbody">
+                        <tr><td colspan="6" class="empty-row">Loading applications…</td></tr>
                     </tbody>
                 </table>
             </div>
         </section>
     </main>
 
-    <div class="overlay" id="overlay" onclick="closePanel()"></div>
+    <div class="overlay" id="overlay"></div>
 
     <div class="slide-panel" id="slide-panel">
         <div class="panel-header">
             <h3>Application Details</h3>
-            <button class="panel-close" onclick="closePanel()">&times;</button>
+            <button class="panel-close" id="panelCloseBtn">&times;</button>
         </div>
-        <div class="panel-body" id="panel-details">
-            <!-- Details loaded dynamically -->
-        </div>
-        <div class="panel-footer" id="panel-actions">
-            <!-- Actions loaded dynamically based on status -->
-        </div>
+        <div class="panel-body" id="panel-details"></div>
+        <div class="panel-footer" id="panel-actions"></div>
     </div>
 
+    <div class="toast" id="toast"></div>
+
     <script>
+        // ── Auth ──────────────────────────────────────────────────────────────────
         const token = localStorage.getItem('alps_token');
         if (!token) window.location.href = '/login';
 
-        let currentActiveAppId = null;
+        let currentAppId = null;
+        let currentAppStatus = null;
 
-        document.addEventListener('DOMContentLoaded', () => {
-            loadApplications('ALL');
+        // ── Event listeners (NOT inline onclick) ─────────────────────────────────
+        document.getElementById('overlay').addEventListener('click', closePanel);
+        document.getElementById('panelCloseBtn').addEventListener('click', closePanel);
+        document.getElementById('logoutBtn').addEventListener('click', () => {
+            localStorage.clear();
+            window.location.href = '/login';
         });
 
-        async function loadApplications(status, btnElement = null) {
-            if(btnElement) {
+        // Filter buttons
+        document.querySelectorAll('.filter-btn').forEach(btn => {
+            btn.addEventListener('click', function() {
                 document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
-                btnElement.classList.add('active');
-            }
+                this.classList.add('active');
+                loadApplications(this.dataset.status);
+            });
+        });
 
+        // ── Load applications ────────────────────────────────────────────────────
+        async function loadApplications(status) {
             let url = '/api/admin/applications?size=50';
-            if(status !== 'ALL') url += `&status=${status}`;
+            if (status && status !== 'ALL') url += `&status=${status}`;
 
             try {
                 const res = await fetch(url, {
                     headers: { 'Authorization': 'Bearer ' + token }
                 });
                 
-                if(res.status === 403) {
-                    alert("Unauthorized. Admin access required.");
+                if (res.status === 403 || res.status === 401) {
+                    localStorage.clear();
                     window.location.href = '/login';
                     return;
                 }
                 
                 const data = await res.json();
-                const tbody = document.querySelector('#applications-table tbody');
-                tbody.innerHTML = '';
+                const tbody = document.getElementById('app-tbody');
 
+                if (!data.content || data.content.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="6" class="empty-row">No applications found.</td></tr>';
+                    return;
+                }
+
+                tbody.innerHTML = '';
                 data.content.forEach(app => {
-                    const date = new Date(app.createdAt).toLocaleDateString();
+                    const date = app.createdAt ? new Date(app.createdAt).toLocaleDateString() : '—';
                     const tr = document.createElement('tr');
-                    tr.onclick = () => openPanel(app.id);
                     tr.innerHTML = `
-                        <td>${app.firstName} ${app.lastName}</td>
-                        <td>${app.idNumber}</td>
-                        <td>${app.email}</td>
-                        <td>${app.programmeType}</td>
+                        <td>${esc(app.firstName)} ${esc(app.lastName)}</td>
+                        <td>${esc(app.idNumber)}</td>
+                        <td>${esc(app.email)}</td>
+                        <td>${esc(app.programmeType)}</td>
                         <td>${date}</td>
                         <td><span class="status-badge status-${app.status}">${app.status}</span></td>
                     `;
+                    tr.addEventListener('click', () => openPanel(app.id));
                     tbody.appendChild(tr);
                 });
             } catch (err) {
                 console.error("Failed to load applications", err);
+                showToast('Failed to load applications', 'error');
             }
         }
 
+        // ── Open detail panel ────────────────────────────────────────────────────
         async function openPanel(id) {
-            currentActiveAppId = id;
+            currentAppId = id;
             try {
                 const res = await fetch(`/api/admin/applications/${id}`, {
                     headers: { 'Authorization': 'Bearer ' + token }
                 });
+                if (!res.ok) throw new Error('Failed to load application');
                 const app = await res.json();
+                currentAppStatus = app.status;
 
-                let detailsHtml = `
+                document.getElementById('panel-details').innerHTML = `
                     <div class="panel-section">
                         <h4>Personal Details</h4>
-                        <div class="detail-row"><span class="detail-label">Name:</span> <span>${app.firstName} ${app.lastName}</span></div>
-                        <div class="detail-row"><span class="detail-label">ID Number:</span> <span>${app.idNumber}</span></div>
-                        <div class="detail-row"><span class="detail-label">Email:</span> <span>${app.email}</span></div>
-                        <div class="detail-row"><span class="detail-label">Phone:</span> <span>${app.phone}</span></div>
-                        <div class="detail-row"><span class="detail-label">Address:</span> <span>${app.address || 'N/A'}</span></div>
+                        <div class="detail-row"><span class="detail-label">Name:</span> <span>${esc(app.firstName)} ${esc(app.lastName)}</span></div>
+                        <div class="detail-row"><span class="detail-label">ID Number:</span> <span>${esc(app.idNumber)}</span></div>
+                        <div class="detail-row"><span class="detail-label">Email:</span> <span>${esc(app.email)}</span></div>
+                        <div class="detail-row"><span class="detail-label">Phone:</span> <span>${esc(app.phone)}</span></div>
+                        <div class="detail-row"><span class="detail-label">Address:</span> <span>${esc(app.address || 'N/A')}</span></div>
                     </div>
                     <div class="panel-section">
                         <h4>Qualification</h4>
-                        <div class="detail-row"><span class="detail-label">Name:</span> <span>${app.qualification || 'N/A'}</span></div>
-                        <div class="detail-row"><span class="detail-label">Institution:</span> <span>${app.institution || 'N/A'}</span></div>
-                        <div class="detail-row"><span class="detail-label">NQF Level:</span> <span>${app.nqfLevel || 'N/A'}</span></div>
-                        <div class="detail-row"><span class="detail-label">Type:</span> <span>${app.programmeType}</span></div>
+                        <div class="detail-row"><span class="detail-label">Name:</span> <span>${esc(app.qualification || 'N/A')}</span></div>
+                        <div class="detail-row"><span class="detail-label">Institution:</span> <span>${esc(app.institution || 'N/A')}</span></div>
+                        <div class="detail-row"><span class="detail-label">NQF Level:</span> <span>${esc(app.nqfLevel || 'N/A')}</span></div>
+                        <div class="detail-row"><span class="detail-label">Type:</span> <span>${esc(app.programmeType)}</span></div>
                     </div>
                     <div class="panel-section">
                         <h4>Documents</h4>
-                        <a href="/uploads/applications/${id}/cv_${id}.pdf" target="_blank" class="doc-link">View CV</a>
-                        <a href="/uploads/applications/${id}/transcript_${id}.pdf" target="_blank" class="doc-link">View Transcript</a>
-                        <a href="/uploads/applications/${id}/iddoc_${id}.pdf" target="_blank" class="doc-link">View ID Doc</a>
-                    </div>
-                    <div class="panel-section">
-                        <h4>Digital Signature</h4>
-                        <img src="/uploads/applications/${id}/signature_${id}.png" class="sig-preview" alt="Applicant Signature">
+                        <a href="/uploads/applications/${id}/cv_${id}.pdf" target="_blank" class="doc-link">📄 View CV</a>
+                        <a href="/uploads/applications/${id}/transcript_${id}.pdf" target="_blank" class="doc-link">📜 View Transcript</a>
+                        <a href="/uploads/applications/${id}/iddoc_${id}.pdf" target="_blank" class="doc-link">🪪 View ID Doc</a>
                     </div>
                 `;
-                
-                document.getElementById('panel-details').innerHTML = detailsHtml;
 
-                let footerHtml = '';
-                if(app.status === 'PENDING') {
-                    footerHtml = `
-                        <button class="btn btn-approve" onclick="processApplication('approve')">Approve</button>
-                        <button class="btn btn-reject" onclick="processApplication('reject')">Reject</button>
-                    `;
-                } else {
-                    footerHtml = `
-                        <div style="flex: 1; text-align: center; color: var(--text-gray); font-weight: bold;">
-                            This application is already <span class="status-${app.status}" style="padding: 2px 5px; border-radius: 4px;">${app.status}</span>
-                        </div>
-                    `;
-                }
-                document.getElementById('panel-actions').innerHTML = footerHtml;
+                renderFooterButtons(app.status);
 
                 document.getElementById('slide-panel').classList.add('open');
                 document.getElementById('overlay').classList.add('show');
             } catch (err) {
                 console.error(err);
-                alert("Failed to fetch details.");
+                showToast('Failed to fetch application details', 'error');
             }
         }
 
-        function closePanel() {
-            document.getElementById('slide-panel').classList.remove('open');
-            document.getElementById('overlay').classList.remove('show');
-            currentActiveAppId = null;
-        }
-
-        async function processApplication(action) {
-            if(!currentActiveAppId) return;
-            
+        // ── Render footer buttons ────────────────────────────────────────────────
+        function renderFooterButtons(status) {
             const footer = document.getElementById('panel-actions');
-            footer.innerHTML = `
-                <div style="text-align:center;flex:1;font-weight:600;">
-                    Are you sure you want to <span style="text-transform:uppercase;">${action}</span> this application?
-                </div>
-                <button class="btn btn-approve" onclick="doProcess('${action}')">Yes, ${action}</button>
-                <button class="btn" style="background:#666;" onclick="cancelProcess()">Cancel</button>
-            `;
+            footer.innerHTML = '';
+
+            if (status === 'PENDING') {
+                const approveBtn = document.createElement('button');
+                approveBtn.className = 'btn btn-approve';
+                approveBtn.textContent = '✅ Approve';
+                approveBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    showConfirmation('approve');
+                });
+
+                const rejectBtn = document.createElement('button');
+                rejectBtn.className = 'btn btn-reject';
+                rejectBtn.textContent = '❌ Reject';
+                rejectBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    showConfirmation('reject');
+                });
+
+                footer.appendChild(approveBtn);
+                footer.appendChild(rejectBtn);
+            } else {
+                const div = document.createElement('div');
+                div.style.cssText = 'flex:1;text-align:center;color:var(--text-gray);font-weight:bold;';
+                div.innerHTML = `This application is <span class="status-badge status-${status}" style="margin-left:6px;">${status}</span>`;
+                footer.appendChild(div);
+            }
         }
 
-        function cancelProcess() {
-            // Re-render the approve/reject buttons
-            document.getElementById('panel-actions').innerHTML = `
-                <button class="btn btn-approve" onclick="processApplication('approve')">Approve</button>
-                <button class="btn btn-reject" onclick="processApplication('reject')">Reject</button>
-            `;
-        }
-
-        async function doProcess(action) {
+        // ── Show inline confirmation ─────────────────────────────────────────────
+        function showConfirmation(action) {
             const footer = document.getElementById('panel-actions');
-            footer.innerHTML = '<div style="text-align:center;flex:1;color:var(--text-gray);">Processing…</div>';
-            
+            footer.innerHTML = '';
+
+            const bar = document.createElement('div');
+            bar.className = 'confirm-bar';
+
+            const text = document.createElement('div');
+            text.className = 'confirm-text';
+            text.textContent = `Are you sure you want to ${action} this application?`;
+
+            const buttons = document.createElement('div');
+            buttons.className = 'confirm-buttons';
+
+            const yesBtn = document.createElement('button');
+            yesBtn.className = action === 'approve' ? 'btn btn-approve' : 'btn btn-reject';
+            yesBtn.textContent = `Yes, ${action}`;
+            yesBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                executeAction(action);
+            });
+
+            const cancelBtn = document.createElement('button');
+            cancelBtn.className = 'btn btn-secondary';
+            cancelBtn.textContent = 'Cancel';
+            cancelBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                renderFooterButtons('PENDING');
+            });
+
+            buttons.appendChild(yesBtn);
+            buttons.appendChild(cancelBtn);
+            bar.appendChild(text);
+            bar.appendChild(buttons);
+            footer.appendChild(bar);
+        }
+
+        // ── Execute approve/reject ───────────────────────────────────────────────
+        async function executeAction(action) {
+            const footer = document.getElementById('panel-actions');
+            footer.innerHTML = '<div style="text-align:center;flex:1;color:var(--text-gray);font-weight:600;padding:10px;">⏳ Processing…</div>';
+
             try {
-                const res = await fetch(`/api/admin/applications/${currentActiveAppId}/${action}`, {
+                const res = await fetch(`/api/admin/applications/${currentAppId}/${action}`, {
                     method: 'PUT',
                     headers: { 'Authorization': 'Bearer ' + token }
                 });
-                if(res.ok) {
-                    alert(`Application ${action}d successfully!`);
+
+                if (res.ok) {
+                    showToast(`Application ${action}d successfully! ✅`, 'success');
                     closePanel();
-                    document.querySelector('.filter-btn.active').click();
+                    // Reload current filter
+                    const activeFilter = document.querySelector('.filter-btn.active');
+                    loadApplications(activeFilter ? activeFilter.dataset.status : 'ALL');
                 } else {
-                    const text = await res.text().catch(() => '');
-                    alert("Failed: " + (text || 'Server error'));
-                    cancelProcess();
+                    const errText = await res.text().catch(() => '');
+                    showToast('Failed: ' + (errText || `Server error ${res.status}`), 'error');
+                    renderFooterButtons('PENDING');
                 }
             } catch (err) {
-                console.error(err);
-                alert("Network error: " + err.message);
-                cancelProcess();
+                console.error('Approve/Reject error:', err);
+                showToast('Network error: ' + err.message, 'error');
+                renderFooterButtons('PENDING');
             }
         }
 
-        function logout() {
-            localStorage.clear();
-            window.location.href = '/login';
+        // ── Close panel ──────────────────────────────────────────────────────────
+        function closePanel() {
+            document.getElementById('slide-panel').classList.remove('open');
+            document.getElementById('overlay').classList.remove('show');
+            currentAppId = null;
+            currentAppStatus = null;
         }
+
+        // ── Toast notification ───────────────────────────────────────────────────
+        function showToast(msg, type) {
+            const t = document.getElementById('toast');
+            t.textContent = msg;
+            t.className = 'toast ' + type + ' show';
+            setTimeout(() => { t.classList.remove('show'); }, 4000);
+        }
+
+        // ── Escape HTML ──────────────────────────────────────────────────────────
+        function esc(str) {
+            if (!str) return '';
+            return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+        }
+
+        // ── Init ─────────────────────────────────────────────────────────────────
+        loadApplications('ALL');
     </script>
 </body>
 </html>
